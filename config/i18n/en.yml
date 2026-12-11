@@ -19,6 +19,11 @@ en:
     tags: "Tags"
   content:
     fallback_notice: "Not available in %{language}. Showing the English version."
+  share:
+    heading: "Share"
+    copy_link: "Copy link"
+    copied: "Link copied."
+    bluesky: "Share on Bluesky"
   search:
     title: "Search"
     no_results: "No posts match “%{query}”."

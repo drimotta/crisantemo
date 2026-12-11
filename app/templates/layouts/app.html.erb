@@ -4,10 +4,28 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= page_title ? "#{page_title} · #{site.title(language)}" : site.title(language) %></title>
-    <% unless site.description(language).empty? %>
-      <meta name="description" content="<%= site.description(language) %>">
+    <% description = meta_description || site.description(language) %>
+    <% canonical_url = "#{localized_url(canonical_path, language: canonical_language)}#{canonical_query}" %>
+    <% unless description.empty? %>
+      <meta name="description" content="<%= description %>">
     <% end %>
-    <link rel="canonical" href="<%= localized_url(canonical_path, language: canonical_language) %><%= canonical_query %>">
+    <link rel="canonical" href="<%= canonical_url %>">
+    <% enabled_codes = layout.languages.map(&:code) %>
+    <% (alternate_languages || enabled_codes).select { enabled_codes.include?(_1) }.each do |code| %>
+      <link rel="alternate" hreflang="<%= code %>" href="<%= localized_url(canonical_path, language: code) %>">
+    <% end %>
+    <link rel="alternate" hreflang="x-default" href="<%= localized_url(canonical_path, language: "en") %>">
+    <link rel="alternate" type="application/atom+xml" title="<%= site.title(language) %>" href="<%= localized_url("/feed") %>">
+
+    <meta property="og:site_name" content="<%= site.title(language) %>">
+    <meta property="og:title" content="<%= page_title || site.title(language) %>">
+    <% unless description.empty? %>
+      <meta property="og:description" content="<%= description %>">
+    <% end %>
+    <meta property="og:url" content="<%= canonical_url %>">
+    <meta property="og:type" content="<%= og_type %>">
+    <meta property="og:locale" content="<%= canonical_language %>">
+    <meta name="twitter:card" content="summary">
     <% if site.favicon_url %>
       <link rel="icon" href="<%= site.favicon_url %>">
     <% else %>

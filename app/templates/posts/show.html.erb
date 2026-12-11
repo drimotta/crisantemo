@@ -26,4 +26,13 @@
   <div class="body">
     <%= body_html %>
   </div>
+
+  <footer class="share">
+    <h2 class="sr-only"><%= t("share.heading") %></h2>
+    <button type="button" hidden data-copy-link="<%= share_url %>"
+            data-copied-message="<%= t("share.copied") %>"
+            aria-describedby="share-status"><%= t("share.copy_link") %></button>
+    <span id="share-status" role="status" aria-live="polite"></span>
+    <a data-share="bluesky" href="<%= bluesky_url %>" rel="noopener noreferrer" target="_blank"><%= t("share.bluesky") %></a>
+  </footer>
 </article>

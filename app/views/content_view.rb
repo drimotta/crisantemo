@@ -7,7 +7,15 @@ module Crisantemo
     # page) exposed as `document`. Handles the rendered body, the title,
     # and the English fallback: notice text and English canonical URL.
     class ContentView < Crisantemo::View
-      include Deps["content.markdown", "repos.language_repo"]
+      include Deps["content.markdown", "content.excerpt", "repos.language_repo"]
+
+      expose :alternate_languages, layout: true do |document|
+        document.languages
+      end
+
+      expose :meta_description, layout: true do |document|
+        excerpt.call(abstract: document.abstract, body: document.body)
+      end
 
       # Rendered and sanitized by Content::Markdown, so marked safe here.
       expose :body_html do |document|

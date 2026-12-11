@@ -17,6 +17,11 @@ pt-br:
     tags: "Tags"
   content:
     fallback_notice: "Não disponível em %{language}. Exibindo a versão em inglês."
+  share:
+    heading: "Compartilhar"
+    copy_link: "Copiar link"
+    copied: "Link copiado."
+    bluesky: "Compartilhar no Bluesky"
   search:
     title: "Busca"
     no_results: "Nenhum post corresponde a “%{query}”."

@@ -28,5 +28,22 @@ module Crisantemo
     expose :canonical_query, layout: true do
       nil
     end
+
+    # Languages this page exists in, for hreflang alternates. nil means
+    # every enabled language (listings exist in all of them).
+    expose :alternate_languages, layout: true do
+      nil
+    end
+
+    # <meta name="description"> and og:description; nil uses the site
+    # description.
+    expose :meta_description, layout: true do
+      nil
+    end
+
+    # Open Graph type: "article" for posts, "website" otherwise.
+    expose :og_type, layout: true do
+      "website"
+    end
   end
 end

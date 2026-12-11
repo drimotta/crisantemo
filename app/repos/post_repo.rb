@@ -40,8 +40,11 @@ module Crisantemo
       # content actually shown, which differs from the requested one when
       # `fallback?` is true. `edited_at` is nil unless a non-minor version was
       # published after `published_at`.
+      #
+      # `languages` lists every language the post is published in, for
+      # hreflang alternates.
       PublicPost = Data.define(:id, :slug, :language, :fallback, :title, :lead, :body,
-                               :abstract, :published_at, :edited_at, :tags) do
+                               :abstract, :published_at, :edited_at, :tags, :languages) do
         # @return [Boolean] true when the requested translation was missing
         #   and English is shown instead
         def fallback? = fallback
@@ -89,8 +92,32 @@ module Crisantemo
           title: row[:title], lead: row[:lead], body: row[:body], abstract: row[:abstract],
           published_at: row[:published_at],
           edited_at: edited_at(row[:translation_id], after: row[:published_at]),
-          tags: tags_for([row[:id]], language:).fetch(row[:id], [])
+          tags: tags_for([row[:id]], language:).fetch(row[:id], []),
+          languages: published_languages(now:, ids: [row[:id]]).fetch(row[:id], [])
         )
+      end
+
+      # The latest public posts in `language`, for its feed.
+      #
+      # @return [Array<Entry>] newest first
+      def latest(language:, now:, limit:)
+        rows = public_posts(language:, now:).order(*NEWEST_FIRST).limit(limit).all
+        rows.map { Entry.new(**_1, tags: []) }
+      end
+
+      # A public post as listed in the sitemap: its current slug and the
+      # languages it is published in.
+      SitemapEntry = Data.define(:slug, :languages, :published_at)
+
+      # @return [Array<SitemapEntry>] every public post, newest first
+      def sitemap(now:)
+        languages = published_languages(now:)
+        db[:posts]
+          .join(:slugs, {post_id: :id, current: true})
+          .where(Sequel[:posts][:id] => languages.keys)
+          .order(Sequel.desc(Sequel[:posts][:published_at]))
+          .select(Sequel[:posts][:id], Sequel[:slugs][:slug], Sequel[:posts][:published_at])
+          .map { SitemapEntry.new(slug: _1[:slug], languages: languages[_1[:id]], published_at: _1[:published_at]) }
       end
 
       # @param language [String] language code, for example "pt-br"
@@ -170,6 +197,24 @@ module Crisantemo
           .join(:post_versions, {id: Sequel[:post_translations][:published_version_id]})
           .where(Sequel[:posts][:deleted_at] => nil)
           .where { Sequel[:posts][:published_at] <= now }
+      end
+
+      # Languages each visible post is published in, in display order.
+      #
+      # @return [Hash{Integer => Array<String>}] post id => language codes
+      def published_languages(now:, ids: nil)
+        dataset = ids ? db[:posts].where(Sequel[:posts][:id] => ids) : db[:posts]
+        dataset
+          .join(:post_translations, {post_id: :id})
+          .join(:languages, {code: :language_code})
+          .where(Sequel[:posts][:deleted_at] => nil)
+          .where { Sequel[:posts][:published_at] <= now }
+          .exclude(Sequel[:post_translations][:published_version_id] => nil)
+          .order(Sequel[:languages][:position], Sequel[:languages][:code])
+          .select(Sequel[:posts][:id], Sequel[:post_translations][:language_code])
+          .all
+          .group_by { _1[:id] }
+          .transform_values { |rows| rows.map { _1[:language_code] } }
       end
 
       # Posts readers may see in `language` at `now`, one row per post.

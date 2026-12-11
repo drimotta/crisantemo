@@ -17,6 +17,11 @@ de:
     tags: "Schlagwörter"
   content:
     fallback_notice: "Auf %{language} nicht verfügbar. Es wird die englische Version angezeigt."
+  share:
+    heading: "Teilen"
+    copy_link: "Link kopieren"
+    copied: "Link kopiert."
+    bluesky: "Auf Bluesky teilen"
   search:
     title: "Suche"
     no_results: "Keine Beiträge passen zu „%{query}“."

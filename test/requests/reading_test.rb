@@ -90,7 +90,8 @@ class ReadingTest < RequestTest
     assert_equal "Ruby", article.at_css("a[rel=tag]").text
     assert_includes article.text, "The lead."
     assert_includes article.inner_html, "<strong>bold</strong>"
-    refute_includes last_response.body, "Summary"
+    # The abstract feeds the meta description, but is never shown on the page.
+    refute_includes html.at_css("main").text, "Summary"
     refute_includes last_response.body, "<script>alert"
   end
 

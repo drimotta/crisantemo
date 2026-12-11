@@ -108,6 +108,34 @@ class AdminSettingsTest < AdminRequestTest
     assert_equal ["About"], Hanami.app["repos.link_repo"].for_area("footer", language: "en").map(&:label)
   end
 
+  # Regression: after each save the editor's blank rows for new links
+  # looked like saved links, as if every save appended empty links.
+  test "saving the links editor stores no empty links and marks the blank rows as new" do
+    admin_get "/admin/settings/links/footer"
+    submit_form("form[action='/admin/settings/links/footer']",
+                "links[0][url]" => "https://bsky.app/profile/me", "links[0][labels][en]" => "Bluesky")
+    assert_equal 302, last_response.status
+
+    2.times do
+      admin_get "/admin/settings/links/footer"
+      submit_form("form[action='/admin/settings/links/footer']")
+      assert_equal 302, last_response.status
+    end
+
+    stored = Hanami.app["repos.link_repo"].editable("footer")
+    assert_equal ["https://bsky.app/profile/me"], stored.map(&:url)
+
+    # The blank rows must read as places to add links, not as saved links:
+    # numbered apart, with no position and nothing to remove.
+    admin_get "/admin/settings/links/footer"
+    form = html.at_css("form[action='/admin/settings/links/footer']")
+    assert_equal ["Link 1", "New link 1", "New link 2", "New link 3"], form.css("fieldset legend").map(&:text)
+    new_rows = form.css("fieldset.link-row-new")
+    assert_equal 3, new_rows.size
+    assert new_rows.all? { _1.at_css("input[name$='[position]']")["value"].to_s.empty? }
+    assert_empty new_rows.flat_map { _1.css("input[name$='[remove]']").to_a }
+  end
+
   test "rejects unsafe link URLs" do
     admin_get "/admin/settings/links/sidebar"
     submit_form("form[action='/admin/settings/links/sidebar']",

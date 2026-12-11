@@ -594,6 +594,13 @@
     background-position: right center;
   }
 
+  /* Locked (e.g. the default language, always enabled): dimmed so it
+     reads as fixed. WCAG exempts disabled controls from contrast. */
+  .admin input[type="checkbox"].switch:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
   .admin input[type="checkbox"].switch:focus {
     outline: none;
   }

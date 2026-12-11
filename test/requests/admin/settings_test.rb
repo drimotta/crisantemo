@@ -259,6 +259,51 @@ class AdminSettingsTest < AdminRequestTest
     assert_equal 3, html.css("fieldset.link-row-new").size
   end
 
+  test "lays out each link row as order and type, then destination, labels and a remove toggle" do
+    page_id = create_page(slug: "about", translations: {"en" => {title: "About"}})
+    Hanami.app["repos.link_repo"].replace(area: "footer", links: [
+      {page_id:}, {url: "https://bsky.app/profile/me", labels: {"en" => "Bluesky"}}
+    ])
+
+    admin_get "/admin/settings/links/footer"
+    saved = html.css("[data-reorder-item]")
+    assert_equal %w[page url], saved.map { _1.at_css(".link-row-meta select[name$='[kind]'] option[selected]")["value"] }
+    saved.each_with_index do |row, index|
+      meta = row.at_css(".link-row-meta")
+      assert meta.at_css("[data-drag-handle]") && meta.at_css("button[data-move=up]"), "reorder controls come first"
+      target = row.at_css(".link-row-target")
+      assert target.at_css("[data-kind-field=page] select[name='links[#{index}][page_id]']")
+      assert target.at_css("[data-kind-field=url] input[name='links[#{index}][url]']")
+      assert target.at_css("[data-kind-field=url] input[name='links[#{index}][labels][pt-br]']")
+      remove = target.at_css("label.remove-link")
+      assert remove.at_css("input[type=checkbox][name='links[#{index}][remove]']"), "the trash icon is the remove checkbox"
+      assert remove.at_css("svg.icon")
+      assert_includes remove.at_css(".sr-only").text, "Remove"
+    end
+
+    blank = html.css("fieldset.link-row-new")
+    assert blank.all? { _1.at_css(".link-row-meta select[name$='[kind]'] option[selected][value=url]") }
+    assert_empty blank.flat_map { _1.css("[data-drag-handle], label.remove-link").to_a }
+  end
+
+  test "saves each link by its type, ignoring the other destination" do
+    page_id = create_page(slug: "about", translations: {"en" => {title: "About"}})
+
+    admin_get "/admin/settings/links/footer"
+    submit_form("form[action='/admin/settings/links/footer']",
+                "links[0][kind]" => "url", "links[0][page_id]" => page_id.to_s,
+                "links[0][url]" => "https://bsky.app/profile/me", "links[0][labels][en]" => "Bluesky",
+                "links[1][kind]" => "page", "links[1][page_id]" => page_id.to_s,
+                "links[1][url]" => "https://ignored.example/")
+    assert_equal 302, last_response.status
+    stored = Hanami.app["repos.link_repo"].editable("footer")
+    assert_equal [[nil, "https://bsky.app/profile/me"], [page_id, nil]], stored.map { [_1.page_id, _1.url] }
+
+    admin_get "/admin/settings/links/footer"
+    submit_form("form[action='/admin/settings/links/footer']", "links[1][page_id]" => "", "links[1][url]" => "")
+    assert_equal 422, last_response.status, "a page link needs a page"
+  end
+
   test "rejects unsafe link URLs" do
     admin_get "/admin/settings/links/sidebar"
     submit_form("form[action='/admin/settings/links/sidebar']",

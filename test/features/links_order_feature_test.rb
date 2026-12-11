@@ -35,6 +35,38 @@ class LinksOrderFeatureTest < FeatureTest
 
   def item(label) = find("[data-reorder-item][data-label='#{label}']")
 
+  # Box of an element in the page: [left, top, width, height].
+  def box(element) = page.evaluate_script(<<~JS, element)
+    (({left, top, width, height}) => [left, top, width, height])(arguments[0].getBoundingClientRect())
+  JS
+
+  test "lays out each link in one row: order and type in a third, destination, label and remove in the rest" do
+    visit "/admin/settings/links/footer"
+    row = item("Bluesky")
+    meta = box(row.find(".link-row-meta"))
+    target = box(row.find(".link-row-target"))
+    controls = [row.find("[data-drag-handle]"), row.find("select[name$='[kind]']"), row.find("input[type=url]"),
+                row.find("input[name$='[labels][en]']"), row.find("label.remove-link")]
+
+    assert_in_delta 0.5, meta[2] / target[2], 0.06, "one third and two thirds of the row"
+    assert_operator meta[0] + meta[2], :<=, target[0], "side by side"
+    centres = controls.map { box(_1).then { |_, top, _, height| top + (height / 2) } }
+    assert_operator centres.max - centres.min, :<, 24, "the controls share one line"
+    assert_equal controls.map { box(_1)[0] }.sort, controls.map { box(_1)[0] }, "in order from left to right"
+
+    about = item("About")
+    assert about.has_select?("Page", visible: true)
+    assert about.has_no_field?("URL", visible: true), "a page link shows no URL"
+    assert about.has_no_field?("Label (English)", visible: true), "a page link uses the page's title"
+
+    row.select("Page", from: "Type")
+    assert row.has_no_field?("URL", visible: true)
+    row.select("External URL", from: "Type")
+    assert row.has_field?("URL", visible: true, with: "https://bsky.app/profile/me")
+
+    assert_accessible
+  end
+
   %w[sidebar footer].each do |area|
     test "reorders #{area} links by drag and by keyboard, and saves" do
       visit "/admin/settings/links/#{area}"

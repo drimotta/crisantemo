@@ -7,7 +7,9 @@
 # deploy setup); filesystem permissions decide who may connect. Otherwise
 # HANAMI_HOST limits the TCP address, or Puma listens on every interface.
 if ENV["PUMA_SOCKET"]
-  bind "unix://#{ENV["PUMA_SOCKET"]}"
+  # Puma doesn't apply the process umask to the socket (it was 0777);
+  # 0007 makes it owner and group only (nginx joins the app's group).
+  bind "unix://#{ENV["PUMA_SOCKET"]}?umask=0007"
 elsif ENV["HANAMI_HOST"]
   bind "tcp://#{ENV["HANAMI_HOST"]}:#{ENV.fetch("HANAMI_PORT", 2300)}"
 else

@@ -1,0 +1,17 @@
+<%# The fields of one link row, saved or new: its page, or its external URL
+    and a label per language. Locals: row (see the Edit action), index (its
+    place in the submitted links[] list), pages, languages. %>
+<p class="field">
+  <label for="link-<%= index %>-page">Static page</label>
+  <select id="link-<%= index %>-page" name="links[<%= index %>][page_id]">
+    <option value="">— external URL —</option>
+    <% pages.each do |item| %>
+      <option value="<%= item.id %>" <%= "selected" if row[:page_id] == item.id %>><%= item.title %></option>
+    <% end %>
+  </select>
+</p>
+<%= render "admin/shared/field", name: "links[#{index}][url]", label: "External URL", type: "url", value: row[:url], errors: {} %>
+<% languages.each do |lang| %>
+  <%= render "admin/shared/field", name: "links[#{index}][labels][#{lang.code}]", label: "Label (#{lang.name})",
+             value: row[:labels][lang.code].to_s, errors: {} %>
+<% end %>

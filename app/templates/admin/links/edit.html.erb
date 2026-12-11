@@ -5,42 +5,63 @@
   <input type="hidden" name="_csrf" value="<%= csrf_token %>">
   <%= render "admin/shared/error_summary", errors: %>
   <p class="hint">Each link points to a static page or to an external http(s) URL with a label per language.
-     Fill in a new link to add it; new links without a position go last.
-     Lower positions come first.</p>
+     Fill in a new link to add it; new links without a position go last.</p>
 
   <%# Saved links and blank rows for new ones are numbered apart; a new row
       has no position (it goes last) and nothing to remove, so it never
-      reads as a saved, empty link. %>
-  <% saved_count = rows.count { !_1[:new] } %>
-  <% rows.each_with_index do |row, index| %>
-    <% if row[:new] && index == saved_count %>
-      <h2>Add links</h2>
+      reads as a saved, empty link. Saved links come first (see the Edit
+      action), so their indexes are 0...saved.size and the new rows' follow. %>
+  <% saved, blank = rows.partition { !_1[:new] } %>
+
+  <% unless saved.empty? %>
+    <%# Progressive enhancement (admin/reorder.js): without scripts the
+        numbered positions order the links. With scripts the numbers are
+        hidden but still submitted, kept 1..n by the script, and the drag
+        handles and Move up / Move down buttons appear. %>
+    <p class="hint" id="links-order-hint"
+       data-enhanced-hint="Drag a link by its handle, or use its Move up and Move down buttons, to reorder.">
+      Lower positions come first.
+    </p>
+    <div class="link-order" data-reorder data-reorder-status="links-order-status" data-reorder-hint="links-order-hint">
+      <% saved.each_with_index do |row, index| %>
+        <% name = row_names[index] || "Link #{index + 1}" %>
+        <fieldset class="link-row" data-reorder-item data-label="<%= name %>">
+          <legend>Link <span data-reorder-number><%= index + 1 %></span></legend>
+          <p class="reorder-controls">
+            <%# Hidden from assistive tech: the move buttons are the accessible way to reorder. %>
+            <span class="drag-handle" data-drag-handle hidden aria-hidden="true">⠿</span>
+            <% [["up", "↑"], ["down", "↓"]].each do |direction, arrow| %>
+              <button type="button" class="button-ghost move-button" data-move="<%= direction %>" hidden>
+                <span aria-hidden="true"><%= arrow %></span><span class="sr-only">Move <%= name %> <%= direction %></span>
+              </button>
+            <% end %>
+          </p>
+          <%= render "admin/links/fields", row:, index:, pages:, languages: %>
+          <div data-position-field>
+            <%= render "admin/shared/field", name: "links[#{index}][position]", label: "Position", type: "number",
+                       value: (index + 1).to_s, errors: {} %>
+          </div>
+          <p>
+            <input type="checkbox" id="link-<%= index %>-remove" name="links[<%= index %>][remove]" value="1">
+            <label for="link-<%= index %>-remove">Remove this link</label>
+          </p>
+        </fieldset>
+      <% end %>
+    </div>
+    <p id="links-order-status" class="sr-only" role="status" aria-live="polite"></p>
+  <% end %>
+
+  <% unless blank.empty? %>
+    <h2>Add links</h2>
+    <% blank.each_with_index do |row, offset| %>
+      <% index = saved.size + offset %>
+      <fieldset class="link-row link-row-new">
+        <legend>New link <%= offset + 1 %></legend>
+        <%= render "admin/links/fields", row:, index:, pages:, languages: %>
+        <%= render "admin/shared/field", name: "links[#{index}][position]", label: "Position", type: "number",
+                   value: "", errors: {} %>
+      </fieldset>
     <% end %>
-    <fieldset class="link-row<%= " link-row-new" if row[:new] %>">
-      <legend><%= row[:new] ? "New link #{index - saved_count + 1}" : "Link #{index + 1}" %></legend>
-      <p class="field">
-        <label for="link-<%= index %>-page">Static page</label>
-        <select id="link-<%= index %>-page" name="links[<%= index %>][page_id]">
-          <option value="">— external URL —</option>
-          <% pages.each do |item| %>
-            <option value="<%= item.id %>" <%= "selected" if row[:page_id] == item.id %>><%= item.title %></option>
-          <% end %>
-        </select>
-      </p>
-      <%= render "admin/shared/field", name: "links[#{index}][url]", label: "External URL", type: "url", value: row[:url], errors: {} %>
-      <% languages.each do |lang| %>
-        <%= render "admin/shared/field", name: "links[#{index}][labels][#{lang.code}]", label: "Label (#{lang.name})",
-                   value: row[:labels][lang.code].to_s, errors: {} %>
-      <% end %>
-      <%= render "admin/shared/field", name: "links[#{index}][position]", label: "Position", type: "number",
-                 value: row[:new] ? "" : (index + 1).to_s, errors: {} %>
-      <% unless row[:new] %>
-        <p>
-          <input type="checkbox" id="link-<%= index %>-remove" name="links[<%= index %>][remove]" value="1">
-          <label for="link-<%= index %>-remove">Remove this link</label>
-        </p>
-      <% end %>
-    </fieldset>
   <% end %>
 
   <p><button type="submit">Save links</button></p>

@@ -23,6 +23,28 @@ module Crisantemo
                {id => db[:post_tags].where(tag_id: id).count})
       end
 
+      # Existing tag slugs containing `query`, for the post editor's tag
+      # suggestions. Slugs starting with the query come first; each group
+      # is sorted by slug.
+      #
+      # @param query [String] what the admin typed; case and surrounding
+      #   spaces are ignored
+      # @param limit [Integer] the most slugs returned
+      # @return [Array<String>] empty for a blank query
+      # @example
+      #   tag_repo.search("rub") # => ["ruby", "ruby-on-rails"]
+      def search(query, limit: 10)
+        term = query.to_s.strip.downcase
+        return [] if term.empty?
+
+        # escape_like keeps % and _ typed by the admin from acting as
+        # wildcards.
+        escaped = db[:tags].escape_like(term)
+        db[:tags].where(Sequel.like(:slug, "%#{escaped}%"))
+          .order(Sequel.case({Sequel.like(:slug, "#{escaped}%") => 0}, 1), :slug)
+          .limit(limit).select_map(:slug)
+      end
+
       # @param slug [String] a slug that may belong to a merged tag
       # @return [String, nil] the slug of the tag it now redirects to
       def redirect_for(slug)

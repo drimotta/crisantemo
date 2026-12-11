@@ -132,6 +132,65 @@ class AdminPostsTest < AdminRequestTest
     assert_nil html.at_css("input[type=text][name=image_alt]"), "no image, nothing to describe"
   end
 
+  test "the post page edits the post with the new post form, without the language choice" do
+    create_via_form
+    id = post_id
+    admin_get "/admin/posts/#{id}"
+
+    form = html.at_css("form[action='/admin/posts/#{id}']")
+    groups = form.css("> .post-editor-group").map { |g| g.css("[name]:not([type=hidden])").map { _1["name"] } }
+    assert_equal [%w[title], %w[slug published_at tags], %w[image remove_image image_alt abstract lead], %w[body]],
+                 groups, "remove_image: the post has an image"
+    assert_equal ["Hello", "hello", "ruby", "Lead.", "Body."],
+                 [form.at_css("[name=title]")["value"], form.at_css("[name=slug]")["value"],
+                  form.at_css("[name=tags]")["value"], form.at_css("[name=lead]").text, form.at_css("[name=body]").text]
+  end
+
+  test "saving the post page saves its details and a new draft of its text together" do
+    create_via_form
+    id = post_id
+    admin_get "/admin/posts/#{id}"
+    submit_form("form[action='/admin/posts/#{id}']", "title" => "Hello again", "tags" => "ruby, web")
+
+    assert_equal 302, last_response.status
+    detail = admin_posts.find(id)
+    assert_equal %w[ruby web], detail.tags
+    assert_equal "Hello again", detail.translations["en"].latest.title
+  end
+
+  test "the post page edits the language the post was written in when it has no default one" do
+    create_via_form("language" => "pt-br", "title" => "Olá")
+    id = post_id
+    admin_get "/admin/posts/#{id}"
+    assert_equal "Olá", html.at_css("form[action='/admin/posts/#{id}'] [name=title]")["value"]
+
+    submit_form("form[action='/admin/posts/#{id}']", "title" => "Olá de novo")
+    assert_equal ["pt-br"], admin_posts.find(id).translations.keys
+    assert_equal "Olá de novo", admin_posts.find(id).translations["pt-br"].latest.title
+  end
+
+  test "the post page keeps the input and shows errors from both halves" do
+    create_via_form
+    id = post_id
+    admin_get "/admin/posts/#{id}"
+    submit_form("form[action='/admin/posts/#{id}']", "slug" => "Bad Slug", "title" => "")
+
+    assert_equal 422, last_response.status
+    assert_equal "true", html.at_css("input[name=slug]")["aria-invalid"]
+    assert_equal "true", html.at_css("input[name=title]")["aria-invalid"]
+    assert_equal "Body.", html.at_css("textarea[name=body]").text
+  end
+
+  test "the post page publishes its text below the form" do
+    create_via_form
+    id = post_id
+    admin_get "/admin/posts/#{id}"
+    submit_form("form[action='/admin/posts/#{id}/en/publish']")
+
+    assert_equal "/admin/posts/#{id}", URI(last_response.headers["location"]).path, "back to the edit page"
+    assert_equal :published, admin_posts.find(id).translations["en"].state
+  end
+
   test "the post page replaces the image, or keeps it when no file is chosen" do
     create_via_form
     id = post_id

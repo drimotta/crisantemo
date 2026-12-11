@@ -1,48 +1,74 @@
 <% base = "#{request.env["SCRIPT_NAME"]}/admin/posts/#{post.id}" %>
-<h1>Post: <%= post.slug %></h1>
+<h1>Edit post</h1>
 
 <% if post.deleted? %>
   <p class="notice" role="status">This post is deleted: all its URLs answer “not found”.</p>
 <% end %>
 
-<section aria-labelledby="translations-heading">
-  <h2 id="translations-heading">Translations</h2>
-  <ul>
-    <% languages.each do |lang| %>
-      <% translation = post.translations[lang.code] %>
-      <li>
-        <a href="<%= base %>/<%= lang.code %>"><%= lang.name %></a>:
-        <% if translation.nil? %>
-          not translated yet
-        <% elsif translation.state == :draft %>
-          draft
-        <% elsif translation.state == :changed %>
-          published, with unpublished changes
-        <% else %>
-          published
-        <% end %>
-      </li>
-    <% end %>
-  </ul>
-</section>
+<%# The new post form without the language choice: the text is the main
+    translation's (Detail#main_language), saved as a new draft when it
+    changes. %>
+<form method="post" action="<%= base %>" class="admin-form post-editor" enctype="multipart/form-data" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+  <%= render "admin/shared/error_summary", errors: %>
+  <%= render "admin/posts/form_fields", form:, errors:, time_zone:, languages: nil, current_image: %>
+  <% unless post.old_slugs.empty? %>
+    <p class="hint">Old slugs, redirecting here: <%= post.old_slugs.join(", ") %></p>
+  <% end %>
+  <p><button type="submit">Save</button></p>
+</form>
 
-<section aria-labelledby="details-heading">
-  <h2 id="details-heading">Slug, date, tags and image</h2>
-  <form method="post" action="<%= base %>" class="admin-form post-editor" enctype="multipart/form-data" novalidate>
-    <input type="hidden" name="_csrf" value="<%= csrf_token %>">
-    <%= render "admin/shared/error_summary", errors: %>
-    <div class="post-editor-group">
-      <%= render "admin/posts/meta_fields", form:, errors:, time_zone:, languages: nil %>
-    </div>
-    <div class="post-editor-group">
-      <%= render "admin/posts/image_field", form:, errors:, current_image: %>
-    </div>
-    <% unless post.old_slugs.empty? %>
-      <p class="hint">Old slugs, redirecting here: <%= post.old_slugs.join(", ") %></p>
+<% if main_translation %>
+  <% lang_base = "#{base}/#{main_language.code}" %>
+  <section aria-labelledby="publish-heading">
+    <h2 id="publish-heading">Publishing</h2>
+    <% if main_translation.state == :draft %>
+      <p>This post is a draft: readers don't see it yet.</p>
+    <% elsif main_translation.state == :changed %>
+      <p>Published, with unpublished changes: readers see an older version.</p>
+    <% else %>
+      <p>Published: readers see the latest version.</p>
     <% end %>
-    <p><button type="submit">Save</button></p>
-  </form>
-</section>
+    <p><a href="<%= lang_base %>/preview">Preview the latest version</a></p>
+    <% unless main_translation.state == :published %>
+      <form method="post" action="<%= lang_base %>/publish">
+        <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+        <input type="hidden" name="return_to" value="post">
+        <% if main_translation.state == :changed %>
+          <p>
+            <input type="checkbox" id="minor" name="minor" value="1">
+            <label for="minor">Minor edit (a typo fix): don't change the “edited on” note</label>
+          </p>
+        <% end %>
+        <button type="submit">Publish the latest version</button>
+      </form>
+    <% end %>
+  </section>
+<% end %>
+
+<% others = languages.reject { _1.code == main_language&.code } %>
+<% unless others.empty? %>
+  <section aria-labelledby="translations-heading">
+    <h2 id="translations-heading">Translations</h2>
+    <ul>
+      <% others.each do |lang| %>
+        <% translation = post.translations[lang.code] %>
+        <li>
+          <a href="<%= base %>/<%= lang.code %>"><%= lang.name %></a>:
+          <% if translation.nil? %>
+            not translated yet
+          <% elsif translation.state == :draft %>
+            draft
+          <% elsif translation.state == :changed %>
+            published, with unpublished changes
+          <% else %>
+            published
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
 
 <section aria-labelledby="danger-heading">
   <h2 id="danger-heading"><%= post.deleted? ? "Restore" : "Delete" %></h2>

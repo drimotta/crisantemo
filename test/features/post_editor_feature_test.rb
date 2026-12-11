@@ -92,7 +92,7 @@ class PostEditorFeatureTest < FeatureTest
     tag_input.send_keys("ruby ", "new-tag ")
     click_button "Save draft"
 
-    assert_text "Translations"
+    assert_text "Edit post"
     id = Hanami.app["relations.slugs"].where(slug: "hello").one[:post_id]
     assert_equal %w[new-tag ruby], admin_posts.find(id).tags
   end

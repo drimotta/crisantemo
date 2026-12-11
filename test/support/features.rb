@@ -43,6 +43,21 @@ class FeatureTest < Hanami::Minitest::FeatureTest
     assert_empty violations, "Accessibility violations on #{page.current_path}:\n#{report.join("\n")}"
   end
 
+  # Password of the admin that #sign_in_as_admin creates.
+  ADMIN_PASSWORD = "a long passphrase"
+
+  # Creates an admin (Ada) and signs in through the sign-in form.
+  #
+  # @return [void]
+  def sign_in_as_admin
+    Hanami.app["auth.users"].create(display_name: "Ada", email: "ada@example.com", password: ADMIN_PASSWORD)
+    visit "/admin/sign-in"
+    fill_in "Email", with: "ada@example.com"
+    fill_in "Password", with: ADMIN_PASSWORD
+    click_button "Sign in"
+    assert_text "Dashboard"
+  end
+
   # Resizes the browser viewport.
   def resize_to(width, height = 900)
     page.current_window.resize_to(width, height)

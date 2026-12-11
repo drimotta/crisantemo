@@ -6,16 +6,9 @@ require "test_helper"
 # (docs/user-stories/v0.1.0/02-site-settings.md) in a real browser:
 # reordering by drag and by keyboard, toggling visibility, saving.
 class SidebarOrderFeatureTest < FeatureTest
-  PASSWORD = "a long passphrase"
-
   setup do
     create_language("en", name: "English")
-    Hanami.app["auth.users"].create(display_name: "Ada", email: "ada@example.com", password: PASSWORD)
-    visit "/admin/sign-in"
-    fill_in "Email", with: "ada@example.com"
-    fill_in "Password", with: PASSWORD
-    click_button "Sign in"
-    assert_text "Dashboard"
+    sign_in_as_admin
     visit "/admin/settings"
   end
 

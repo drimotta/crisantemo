@@ -19,10 +19,13 @@
 
 <section aria-labelledby="slug-heading">
   <h2 id="slug-heading">Slug</h2>
-  <form method="post" action="<%= base %>" class="admin-form" novalidate>
+  <form method="post" action="<%= base %>" class="admin-form post-editor" novalidate>
     <input type="hidden" name="_csrf" value="<%= csrf_token %>">
     <%= render "admin/shared/error_summary", errors: %>
-    <%= render "admin/shared/field", name: "slug", label: "Slug", value: form[:slug], errors:, required: true %>
+    <div class="post-editor-group">
+      <%= render "admin/editor/slug_field", form:, errors:, placeholder: "/page-slug",
+                 hint: "Lowercase words joined by hyphens, e.g. about." %>
+    </div>
     <p><button type="submit">Save</button></p>
   </form>
 </section>

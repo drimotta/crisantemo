@@ -119,9 +119,9 @@
     margin-inline-start: 0.5rem;
   }
 
-  /* A post's title, lead and body. Each class is also on the matching
-     field of the admin's post editor (admin/posts/_*_field), which then
-     shows the same face and size. */
+  /* A post's or page's title, lead and body. Each class is also on the
+     matching field of the admin's editor (admin/editor/_*_field), which
+     then shows the same face and size. */
   .post-title {
     font-family: var(--font-display);
     font-size: 2rem;

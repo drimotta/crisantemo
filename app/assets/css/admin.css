@@ -798,8 +798,8 @@
 
   /* --- post editor --------------------------------------------------------- */
 
-  /* The post form (admin/posts/new, the post's page, a translation): its
-     fields read like the published post. Groups follow the post's order,
+  /* The post and static page forms (new, the post's or page's own page,
+     a translation): their fields read like the published post or page. Groups follow the post's order,
      set apart by space; fields have no border or visible caption, and
      carry the public classes (.post-title, .lead, .body, .summary, see
      app.css) for the same face and size. */

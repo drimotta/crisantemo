@@ -2,7 +2,7 @@
 <p><a href="<%= base %>">← Page: <%= static_page.slug %></a></p>
 <h1><%= language.name %> translation</h1>
 
-<form method="post" action="<%= base %>/<%= language.code %>" class="admin-form" novalidate>
+<form method="post" action="<%= base %>/<%= language.code %>" class="admin-form post-editor" novalidate>
   <input type="hidden" name="_csrf" value="<%= csrf_token %>">
   <%= render "admin/shared/error_summary", errors: %>
   <%= render "admin/pages/content_fields", form:, errors: %>

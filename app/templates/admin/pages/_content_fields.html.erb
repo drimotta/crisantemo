@@ -1,5 +1,19 @@
-<%# Title, lead and Markdown body of a page. Locals: form, errors. %>
-<%= render "admin/shared/field", name: "title", label: "Title", value: form[:title], errors:, required: true %>
-<%= render "admin/shared/field", name: "lead", label: "Lead", value: form[:lead], errors:, textarea: true, rows: 3 %>
-<%= render "admin/shared/field", name: "body", label: "Body", value: form[:body], errors:, textarea: true, rows: 20,
-           hint: "GitHub Flavored Markdown. Saving publishes immediately." %>
+<%# A page's title, lead and Markdown body, as groups of the editor
+    (admin/editor partials, styled with the post editor). Locals: form,
+    errors, and optionally slug_hint: when given, the slug group goes
+    between the title and the lead (the new page form). %>
+<div class="post-editor-group">
+  <%= render "admin/editor/title_field", form:, errors: %>
+</div>
+<% if defined?(slug_hint) && slug_hint %>
+  <div class="post-editor-group">
+    <%= render "admin/editor/slug_field", form:, errors:, placeholder: "/page-slug", hint: slug_hint %>
+  </div>
+<% end %>
+<div class="post-editor-group">
+  <%= render "admin/editor/lead_field", form:, errors: %>
+</div>
+<div class="post-editor-group">
+  <%= render "admin/editor/body_field", form:, errors:,
+             hint: "GitHub Flavored Markdown. Saving publishes immediately." %>
+</div>

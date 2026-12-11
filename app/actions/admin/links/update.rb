@@ -6,9 +6,9 @@ module Crisantemo
       module Links
         # Replaces the sidebar or footer links with the submitted rows.
         #
-        # A row is a page (page_id) or an external URL with labels; rows
-        # marked for removal or left empty are dropped; the rest are ordered
-        # by their position field.
+        # A row is a page (page_id) or an external URL with labels, as its
+        # kind says; rows marked for removal or left empty are dropped; the
+        # rest are ordered by their position field.
         class Update < Crisantemo::AdminAction
           include Deps["repos.link_repo", "repos.page_repo", "repos.language_repo", view: "views.admin.links.edit"]
 
@@ -42,19 +42,37 @@ module Crisantemo
           # the form after an error.
           #
           # @param row [Hash{String => Object}] submitted fields
-          # @return [Hash] page_id, url, labels and new (see Edit)
+          # @return [Hash] kind, page_id, url, labels and new (see Edit)
           def to_row(row)
             page_id = row["page_id"].to_s.empty? ? nil : row["page_id"].to_i
             url = row["url"].to_s
             labels = row["labels"] || {}
             # A row left empty is still a place for a new link, as in Edit.
             blank = page_id.nil? && url.strip.empty? && labels.values.all? { _1.to_s.strip.empty? }
-            {page_id:, url:, labels:, new: blank}
+            {kind: kind(row), page_id:, url:, labels:, new: blank}
           end
 
+          # Which destination a submitted row uses. The form sends both a
+          # page and a URL (the other one is only hidden), so the type
+          # decides; rows without one (older forms, scripts) fall back to
+          # "a page when one is chosen".
+          #
+          # @param row [Hash{String => Object}] submitted fields
+          # @return ["page", "url"]
+          def kind(row)
+            return row["kind"] if %w[page url].include?(row["kind"])
+
+            row["page_id"].to_s.empty? ? "url" : "page"
+          end
+
+          # @param row [Hash{String => Object}] a submitted row that is not blank
+          # @return [Hash] a link for LinkRepo#replace
+          # @raise [ArgumentError] when a page link has no page
           def to_link(row)
-            if row["page_id"].to_s.empty?
+            if kind(row) == "url"
               {url: row["url"].to_s.strip, labels: row["labels"] || {}}
+            elsif row["page_id"].to_s.empty?
+              raise ArgumentError, "choose a page for each page link"
             else
               {page_id: row["page_id"].to_i}
             end

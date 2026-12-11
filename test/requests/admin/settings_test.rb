@@ -191,7 +191,7 @@ class AdminSettingsTest < AdminRequestTest
 
     admin_get "/admin/settings/links/footer"
     submit_form("form[action='/admin/settings/links/footer']",
-                "links[0][page_id]" => page_id.to_s, "links[0][position]" => "2",
+                "links[0][kind]" => "page", "links[0][page_id]" => page_id.to_s, "links[0][position]" => "2",
                 "links[1][url]" => "https://bsky.app/profile/me", "links[1][labels][en]" => "Bluesky",
                 "links[1][labels][pt-br]" => "No Bluesky", "links[1][position]" => "1")
 
@@ -300,8 +300,9 @@ class AdminSettingsTest < AdminRequestTest
     assert_equal [[nil, "https://bsky.app/profile/me"], [page_id, nil]], stored.map { [_1.page_id, _1.url] }
 
     admin_get "/admin/settings/links/footer"
-    submit_form("form[action='/admin/settings/links/footer']", "links[1][page_id]" => "", "links[1][url]" => "")
-    assert_equal 422, last_response.status, "a page link needs a page"
+    submit_form("form[action='/admin/settings/links/footer']",
+                "links[1][page_id]" => "", "links[1][url]" => "https://bsky.app/profile/me")
+    assert_equal 422, last_response.status, "a page link needs a page, even with a URL left over"
   end
 
   test "rejects unsafe link URLs" do

@@ -35,6 +35,7 @@ module Crisantemo
     post "/admin/posts/:id/:language", to: "admin.translations.save"
     post "/admin/posts/:id/:language/publish", to: "admin.translations.publish"
     get "/admin/posts/:id/:language/preview", to: "admin.translations.preview"
+    post "/admin/markdown-preview", to: "admin.markdown_previews.create"
     get "/admin/pages", to: "admin.pages.index"
     get "/admin/pages/new", to: "admin.pages.new"
     post "/admin/pages", to: "admin.pages.create"

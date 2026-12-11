@@ -1,8 +1,11 @@
-<%# The Markdown body, set like the published body (.body). It opens in
+<%# A post's or page's Markdown body, set like the published body (.body). It opens in
     the editor, with the Markdown unrendered; admin/body_editor.js shows
     the Edit / Preview tabs, Preview fetching the rendered HTML from
     /admin/markdown-preview (read-only). Without scripts the tabs stay
-    hidden. Locals: form, errors. %>
+    hidden. Locals: form, errors, and optionally hint (what screen readers
+    hear about the field; by default the Markdown syntax). %>
+<% body_hint = defined?(hint) && hint ? hint :
+     "GitHub Flavored Markdown. Images: ![alt text](https://allowed.host/image.jpg \"Caption\")." %>
 <div class="body-editor" data-body-editor
      data-preview-url="<%= request.env["SCRIPT_NAME"] %>/admin/markdown-preview">
   <div class="body-tabs" role="tablist" aria-label="Body" hidden>
@@ -14,7 +17,7 @@
     <%= render "admin/shared/field", name: "body", label: "Body", value: form[:body], errors:, textarea: true,
                rows: 12, bare: true, placeholder: "Write in Markdown…", input_class: "body",
                data: {autogrow: ""},
-               hint: "GitHub Flavored Markdown. Images: ![alt text](https://allowed.host/image.jpg \"Caption\")." %>
+               hint: body_hint %>
   </div>
   <div id="body-panel-preview" class="body" data-body-preview hidden></div>
 </div>

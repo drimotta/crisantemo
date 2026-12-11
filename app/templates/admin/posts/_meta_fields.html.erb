@@ -4,8 +4,7 @@
     choice out). The tags field is plain text (slugs separated by commas)
     that admin/tag_picker.js turns into badges with suggestions. %>
 <div class="post-editor-row">
-  <%= render "admin/shared/field", name: "slug", label: "Slug", value: form[:slug], errors:, required: true,
-             bare: true, placeholder: "/post-slug", input_class: "code", autocomplete: "off",
+  <%= render "admin/editor/slug_field", form:, errors:, placeholder: "/post-slug",
              hint: "Lowercase words joined by hyphens. Changing it keeps the old URL as a redirect." %>
   <%= render "admin/shared/field", name: "published_at", label: "Publication date", type: "datetime-local",
              value: form[:published_at], errors:, required: true, bare: true,

@@ -7,7 +7,7 @@
   <input type="hidden" name="_csrf" value="<%= csrf_token %>">
   <%= render "admin/shared/error_summary", errors: %>
   <div class="post-editor-group">
-    <%= render "admin/posts/title_field", form:, errors: %>
+    <%= render "admin/editor/title_field", form:, errors: %>
   </div>
   <div class="post-editor-group">
     <%= render "admin/posts/meta_fields", form:, errors:, time_zone:, languages: %>
@@ -22,11 +22,11 @@
     </div>
     <div class="post-editor-media-text">
       <%= render "admin/posts/abstract_field", form:, errors: %>
-      <%= render "admin/posts/lead_field", form:, errors: %>
+      <%= render "admin/editor/lead_field", form:, errors: %>
     </div>
   </div>
   <div class="post-editor-group">
-    <%= render "admin/posts/body_field", form:, errors: %>
+    <%= render "admin/editor/body_field", form:, errors: %>
   </div>
   <p><button type="submit">Save draft</button></p>
 </form>

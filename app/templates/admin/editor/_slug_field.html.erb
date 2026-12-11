@@ -1,0 +1,5 @@
+<%# A post's or page's slug: bare, in the code font, captioned only for
+    assistive tech. Locals: form, errors, placeholder (e.g. "/post-slug"),
+    hint (the slug rules, read by screen readers). %>
+<%= render "admin/shared/field", name: "slug", label: "Slug", value: form[:slug], errors:, required: true,
+           bare: true, placeholder:, input_class: "code", autocomplete: "off", hint: %>

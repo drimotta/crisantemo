@@ -15,8 +15,8 @@ module Crisantemo
     # - Translations are published independently.
     # - A minor edit doesn't move the "edited on" date.
     # - A slug change keeps the old slug, which then redirects.
-    # - Every post has an accompanying image (an upload), and every version
-    #   of a translation describes it with alt text.
+    # - A post may have an accompanying image (an upload). While it has
+    #   one, every version of a translation describes it with alt text.
     #
     # Methods return Success(value) or Failure(errors), where errors maps a
     # field to its messages.
@@ -35,14 +35,15 @@ module Crisantemo
       # @param tags [String] comma-separated tag slugs
       # @param language [String, nil] the first translation's language code;
       #   nil or blank means the default language
-      # @param image [PostImageUploader::Attacher] holding the chosen file
-      #   (see PostImage#attacher); validated here, stored on success
+      # @param image [PostImageUploader::Attacher] holding the chosen file,
+      #   or none (see PostImage#attacher); validated here, stored on success
       # @return [Success(Integer)] the post id
       def create(slug:, published_at:, tags:, user_id:, title:, abstract:, lead:, body:, image:, image_alt:,
                  language: nil)
         language = language.to_s.strip.empty? ? language_repo.default_code : language.to_s
         errors = meta_errors(slug:, published_at:, tags:).merge(image_errors(image))
-          .merge(content_errors(title:, body:, image_alt:)).merge(language_errors(language))
+          .merge(content_errors(title:, body:, image_alt:, image: !image.file.nil?))
+          .merge(language_errors(language))
         return Failure(errors) unless errors.empty?
 
         image.finalize
@@ -60,8 +61,9 @@ module Crisantemo
       # Updates slug, publication date, tags and image.
       #
       # @param image [PostImageUploader::Attacher] loaded with the post's
-      #   image, and holding a new file if one was chosen; a replaced file
-      #   is deleted once the new one is stored
+      #   image, holding a new file if one was chosen, or emptied
+      #   (`attach(nil)`) to remove it; a replaced or removed file is
+      #   deleted once the post is saved
       # @return [Success(Integer)]
       def update(id, slug:, published_at:, tags:, image:)
         return Failure(post: ["not found"]) unless db[:posts].where(id:).count.positive?
@@ -88,7 +90,8 @@ module Crisantemo
         errors = language_errors(language)
         return Failure(errors) unless errors.empty?
 
-        errors = content_errors(title:, body:, image_alt:)
+        image = !db[:posts].where(id:).get(:image_data).nil?
+        errors = content_errors(title:, body:, image_alt:, image:)
         return Failure(errors) unless errors.empty?
 
         db.transaction do
@@ -168,18 +171,15 @@ module Crisantemo
         language_repo.all.any? { _1.code == code && _1.enabled } ? {} : {language: ["is not an enabled language"]}
       end
 
-      # Shrine's own errors (type, size) come first: an invalid file is
-      # dropped, so "must be attached" would only repeat the problem.
-      def image_errors(image)
-        return {image: image.errors} unless image.errors.empty?
-        return {image: ["must be attached"]} unless image.file
+      # Shrine's own errors (type, size). No file at all is fine: the image
+      # is optional.
+      def image_errors(image) = image.errors.empty? ? {} : {image: image.errors}
 
-        {}
-      end
-
-      def content_errors(title:, body:, image_alt:)
+      # @param image [Boolean] whether the post has (or is getting) an
+      #   image, which then needs alt text
+      def content_errors(title:, body:, image_alt:, image:)
         errors = {}
-        errors[:image_alt] = ["must be filled"] if image_alt.to_s.strip.empty?
+        errors[:image_alt] = ["must be filled"] if image && image_alt.to_s.strip.empty?
         if title.to_s.strip.empty?
           errors[:title] = ["must be filled"]
         elsif title.to_s.strip.length > MAX_TITLE

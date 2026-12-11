@@ -98,11 +98,18 @@ class PostEditorTest < DBTest
     assert_equal 2, result.failure[:body].size, "https and alt text problems"
   end
 
-  test "a post needs an accompanying image with alt text" do
+  test "the image is optional, and so is alt text without one" do
     result = create(image: post_image.attacher, image_alt: "")
 
-    assert result.failure?
-    assert_equal ["must be attached"], result.failure[:image]
+    assert result.success?
+    assert_nil Hanami.app["repos.admin_post_repo"].find(result.value!).image_data
+    @editor.publish(result.value!, language: "en")
+    assert_nil find("hello").image
+  end
+
+  test "an image needs its alt text" do
+    result = create(image_alt: " ")
+
     assert_equal ["must be filled"], result.failure[:image_alt]
   end
 
@@ -130,12 +137,20 @@ class PostEditorTest < DBTest
     assert_equal [image.path, "Um crisântemo branco"], [entry.image.path, entry.image_alt]
   end
 
-  test "every translation version needs its alt text" do
+  test "every translation version needs its alt text while the post has an image" do
     id = create.value!
 
     result = @editor.save_translation(id, language: "pt-br", title: "Olá", image_alt: " ", abstract: "",
                                           lead: "", body: "Corpo.", user_id: @user_id)
     assert_equal ["must be filled"], result.failure[:image_alt]
+  end
+
+  test "a post without an image needs no alt text in its translations" do
+    id = create(image: post_image.attacher, image_alt: "").value!
+
+    result = @editor.save_translation(id, language: "pt-br", title: "Olá", image_alt: "", abstract: "",
+                                          lead: "", body: "Corpo.", user_id: @user_id)
+    assert result.success?
   end
 
   test "updating the post keeps the image, or replaces it and deletes the old file" do
@@ -150,10 +165,20 @@ class PostEditorTest < DBTest
     refute File.exist?(File.join(ENV.fetch("UPLOADS_DIR"), old_path.delete_prefix("/uploads"))), "the old file is deleted"
   end
 
-  test "a post saved before images were required gets one on its next update" do
+  test "a post without an image can be updated without one" do
     id = create_post(slug: "old", published_at: Time.utc(2026, 5, 1))
 
-    assert_equal ["must be attached"], update(id, slug: "old", image: current_image(id)).failure[:image]
+    assert update(id, slug: "old", image: current_image(id)).success?
+    assert_nil Hanami.app["repos.admin_post_repo"].find(id).image_data
+  end
+
+  test "removing the image clears it and deletes the file" do
+    id = create.value!
+    old_path = admin_image_path(id)
+
+    assert update(id, image: current_image(id).tap { _1.attach(nil) }).success?
+    assert_nil Hanami.app["repos.admin_post_repo"].find(id).image_data
+    refute File.exist?(File.join(ENV.fetch("UPLOADS_DIR"), old_path.delete_prefix("/uploads"))), "the file is deleted"
   end
 
   test "publishes the latest version" do

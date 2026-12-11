@@ -1,0 +1,28 @@
+<% entries.each do |item| %>
+  <% entry = item[:entry] %>
+  <article>
+    <h2><a href="<%= localized_path("/#{entry.slug}") %>"><%= entry.title %></a></h2>
+    <p class="meta">
+      <time datetime="<%= entry.published_at.to_date.iso8601 %>"><%= long_date(entry.published_at) %></time>
+      <% unless entry.tags.empty? %>
+        <span class="tags">
+          <% entry.tags.each do |tag| %>
+            <a rel="tag" href="<%= localized_path("/tags/#{tag.slug}") %>"><%= tag.name %></a>
+          <% end %>
+        </span>
+      <% end %>
+    </p>
+    <p class="summary"><%= item[:summary] %></p>
+  </article>
+<% end %>
+
+<% if listing.total_pages > 1 %>
+  <nav class="pagination" aria-label="<%= t("pagination.label") %>">
+    <% if listing.page > 1 %>
+      <a rel="prev" href="<%= localized_path("/") %><%= "?page=#{listing.page - 1}" if listing.page > 2 %>"><%= t("pagination.previous") %></a>
+    <% end %>
+    <% if listing.page < listing.total_pages %>
+      <a rel="next" href="<%= localized_path("/") %>?page=<%= listing.page + 1 %>"><%= t("pagination.next") %></a>
+    <% end %>
+  </nav>
+<% end %>

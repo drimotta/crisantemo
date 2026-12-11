@@ -1,0 +1,31 @@
+<% if requested_language_name %>
+  <p class="notice" role="note"><%= t("posts.fallback_notice", language: requested_language_name) %></p>
+<% end %>
+
+<article lang="<%= post.language %>">
+  <header>
+    <h1><%= post.title %></h1>
+    <p class="meta">
+      <time datetime="<%= post.published_at.to_date.iso8601 %>"><%= long_date(post.published_at) %></time>
+      <% unless post.tags.empty? %>
+        <span class="tags">
+          <% post.tags.each do |tag| %>
+            <a rel="tag" href="<%= localized_path("/tags/#{tag.slug}") %>"><%= tag.name %></a>
+          <% end %>
+        </span>
+      <% end %>
+    </p>
+    <% if post.edited_at %>
+      <p class="edited">
+        <time datetime="<%= post.edited_at.to_date.iso8601 %>"><%= t("posts.edited_on", date: long_date(post.edited_at)) %></time>
+      </p>
+    <% end %>
+    <% if post.lead && !post.lead.strip.empty? %>
+      <p class="lead"><%= post.lead %></p>
+    <% end %>
+  </header>
+
+  <div class="body">
+    <%= body_html %>
+  </div>
+</article>

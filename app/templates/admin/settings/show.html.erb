@@ -1,0 +1,88 @@
+<h1>Settings</h1>
+<%= render "admin/settings/subnav" %>
+
+<form method="post" action="<%= request.env["SCRIPT_NAME"] %>/admin/settings" class="admin-form" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+  <%= render "admin/shared/error_summary", errors: %>
+
+  <fieldset>
+    <legend>Site title and description</legend>
+    <% languages.each do |lang| %>
+      <%= render "admin/shared/field", name: "title[#{lang.code}]", label: "Title (#{lang.name})",
+                 value: form[:title][lang.code].to_s, errors: {}, required: lang.code == "en" %>
+      <%= render "admin/shared/field", name: "description[#{lang.code}]", label: "Description (#{lang.name})",
+                 value: form[:description][lang.code].to_s, errors: {} %>
+    <% end %>
+    <% if errors && errors[:title] %><p class="error">Title <%= errors[:title].join(", ") %>.</p><% end %>
+  </fieldset>
+
+  <% zone_messages = Array((errors || {})[:time_zone]) %>
+  <p class="field">
+    <label for="field-time_zone">Time zone</label>
+    <span class="hint" id="field-time_zone-hint">Dates are shown, and scheduled posts go live, in this zone.</span>
+    <select id="field-time_zone" name="time_zone"
+            aria-describedby="field-time_zone-hint<%= " field-time_zone-error" unless zone_messages.empty? %>"
+            <%= %(aria-invalid="true").html_safe unless zone_messages.empty? %>>
+      <% unless time_zones.include?(form[:time_zone]) %>
+        <option value="<%= form[:time_zone] %>" selected><%= form[:time_zone] %></option>
+      <% end %>
+      <% time_zones.each do |zone| %>
+        <option value="<%= zone %>" <%= "selected" if zone == form[:time_zone] %>><%= zone %></option>
+      <% end %>
+    </select>
+    <% unless zone_messages.empty? %>
+      <span class="error" id="field-time_zone-error">Time zone <%= zone_messages.join(", ") %>.</span>
+    <% end %>
+  </p>
+
+  <%= render "admin/shared/field", name: "favicon_url", label: "Favicon URL", type: "url", value: form[:favicon_url], errors:,
+             hint: "Optional. An https:// URL." %>
+  <%= render "admin/shared/field", name: "copyright_holder", label: "Copyright holder", value: form[:copyright_holder], errors: %>
+  <%= render "admin/shared/field", name: "license", label: "License", value: form[:license], errors:,
+             hint: "For example: CC BY 4.0, or All rights reserved." %>
+  <%= render "admin/shared/field", name: "image_hosts", label: "Allowed image hosts", value: form[:image_hosts], errors:,
+             textarea: true, rows: 4, hint: "One host name per line, e.g. img.example.com. Images from other hosts are refused." %>
+
+  <fieldset>
+    <legend>Error pages</legend>
+    <% [404, 500].each do |status| %>
+      <p class="field">
+        <label for="error-page-<%= status %>"><%= status == 404 ? "Page for “not found” (404)" : "Page for server errors (500)" %></label>
+        <select id="error-page-<%= status %>" name="error_page_<%= status %>">
+          <option value="">Default message</option>
+          <% pages.each do |item| %>
+            <option value="<%= item.id %>" <%= "selected" if form[:error_page_ids][status] == item.id %>><%= item.title %></option>
+          <% end %>
+        </select>
+      </p>
+    <% end %>
+    <% if errors && errors[:error_pages] %><p class="error">Error pages <%= errors[:error_pages].join(", ") %>.</p><% end %>
+  </fieldset>
+
+  <fieldset>
+    <legend>Sidebar</legend>
+    <p class="hint">Lower numbers come first. Unticked components are hidden.</p>
+    <table>
+      <caption class="sr-only">Sidebar components</caption>
+      <thead><tr><th scope="col">Component</th><th scope="col">Position</th><th scope="col">Shown</th></tr></thead>
+      <tbody>
+        <% form[:sidebar_components].each_with_index do |component, index| %>
+          <% key = component[:key] %>
+          <tr>
+            <th scope="row"><%= key.capitalize %></th>
+            <td>
+              <label class="sr-only" for="sidebar-<%= key %>-position">Position of <%= key %></label>
+              <input id="sidebar-<%= key %>-position" type="number" min="1" name="sidebar[<%= key %>][position]" value="<%= index + 1 %>">
+            </td>
+            <td>
+              <label class="sr-only" for="sidebar-<%= key %>-visible">Show <%= key %></label>
+              <input id="sidebar-<%= key %>-visible" type="checkbox" name="sidebar[<%= key %>][visible]" value="1" <%= "checked" if component[:visible] %>>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </fieldset>
+
+  <p><button type="submit">Save settings</button></p>
+</form>

@@ -1,0 +1,119 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+# Drives docs/user-stories/v0.1.0/02-site-settings.md through the admin UI.
+class AdminSettingsTest < AdminRequestTest
+  setup do
+    create_language("pt-br", name: "Português", position: 1)
+    sign_in_as_admin
+  end
+
+  def site = Hanami.app["repos.settings_repo"].site
+  def languages = Hanami.app["repos.language_repo"].all
+
+  test "saves the site details" do
+    admin_get "/admin/settings"
+    submit_form("form[action='/admin/settings']",
+                "title[en]" => "Notes", "title[pt-br]" => "Notas", "description[en]" => "About things",
+                "time_zone" => "America/Sao_Paulo", "favicon_url" => "https://icons.example/f.ico",
+                "copyright_holder" => "Me", "license" => "CC BY 4.0",
+                "image_hosts" => "img.example\ncdn.example\n")
+
+    assert_equal 302, last_response.status
+    assert_equal "Notas", site.title("pt-br")
+    assert_equal "About things", site.description("en")
+    assert_equal "America/Sao_Paulo", site.time_zone
+    assert_equal %w[img.example cdn.example], site.image_hosts
+    assert_equal ["Me", "CC BY 4.0"], [site.copyright_holder, site.license]
+
+    get "https://example.org/pt-br"
+    assert_equal "Notas", html.at_css("header .site-title").text.strip
+  end
+
+  test "rejects invalid settings" do
+    admin_get "/admin/settings"
+    submit_form("form[action='/admin/settings']", "time_zone" => "Mars/Olympus",
+                                                  "favicon_url" => "javascript:alert(1)",
+                                                  "image_hosts" => "ok.example\nbad host/\n")
+
+    assert_equal 422, last_response.status
+    %w[time_zone favicon_url image_hosts].each { assert_equal "true", html.at_css("[name=#{_1}]")["aria-invalid"], _1 }
+    assert_equal "UTC", site.time_zone
+  end
+
+  test "chooses the error pages" do
+    page_id = create_page(slug: "lost")
+
+    admin_get "/admin/settings"
+    submit_form("form[action='/admin/settings']", "error_page_404" => page_id.to_s, "error_page_500" => "")
+
+    assert_equal({404 => page_id}, site.error_page_ids)
+  end
+
+  test "orders and hides sidebar components" do
+    admin_get "/admin/settings"
+    submit_form("form[action='/admin/settings']",
+                "sidebar[search][position]" => "1", "sidebar[search][visible]" => "1",
+                "sidebar[tags][position]" => "2", "sidebar[tags][visible]" => nil,
+                "sidebar[languages][position]" => "3", "sidebar[languages][visible]" => "1",
+                "sidebar[links][position]" => "4", "sidebar[links][visible]" => "1",
+                "sidebar[months][position]" => "5", "sidebar[months][visible]" => "1")
+
+    assert_equal [["search", true], ["tags", false], ["languages", true], ["links", true], ["months", true]],
+                 site.sidebar_components.map { [_1.key, _1.visible] }
+  end
+
+  test "enables, disables and orders languages; English stays enabled" do
+    create_language("de", name: "Deutsch", enabled: false, position: 2)
+
+    admin_get "/admin/settings/languages"
+    submit_form("form[action='/admin/settings/languages']",
+                "languages[en][position]" => "0",
+                "languages[de][enabled]" => "1", "languages[de][position]" => "1",
+                "languages[pt-br][position]" => "2", "languages[pt-br][enabled]" => nil)
+
+    assert_equal [["en", true], ["de", true], ["pt-br", false]], languages.map { [_1.code, _1.enabled] }
+
+    get "https://example.org/hello/pt-br"
+    assert_equal 404, last_response.status
+  end
+
+  test "adds a language" do
+    admin_get "/admin/settings/languages"
+    submit_form("form[action='/admin/settings/languages/new']", "code" => "it", "name" => "Italiano")
+
+    assert_includes languages.map(&:code), "it"
+
+    admin_get "/admin/settings/languages"
+    submit_form("form[action='/admin/settings/languages/new']", "code" => "Not A Code", "name" => "x")
+    assert_equal 422, last_response.status
+  end
+
+  test "edits sidebar and footer links" do
+    page_id = create_page(slug: "about", translations: {"en" => {title: "About"}})
+
+    admin_get "/admin/settings/links/footer"
+    submit_form("form[action='/admin/settings/links/footer']",
+                "links[0][page_id]" => page_id.to_s, "links[0][position]" => "2",
+                "links[1][url]" => "https://bsky.app/profile/me", "links[1][labels][en]" => "Bluesky",
+                "links[1][labels][pt-br]" => "No Bluesky", "links[1][position]" => "1")
+
+    assert_equal 302, last_response.status
+    links = Hanami.app["repos.link_repo"].for_area("footer", language: "pt-br")
+    assert_equal ["No Bluesky", "About"], links.map(&:label)
+
+    admin_get "/admin/settings/links/footer"
+    submit_form("form[action='/admin/settings/links/footer']", "links[0][remove]" => "1")
+    assert_equal ["About"], Hanami.app["repos.link_repo"].for_area("footer", language: "en").map(&:label)
+  end
+
+  test "rejects unsafe link URLs" do
+    admin_get "/admin/settings/links/sidebar"
+    submit_form("form[action='/admin/settings/links/sidebar']",
+                "links[0][url]" => "javascript:alert(1)", "links[0][labels][en]" => "x")
+
+    assert_equal 422, last_response.status
+    assert html.at_css("[role=alert]")
+  end
+end

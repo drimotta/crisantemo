@@ -52,6 +52,14 @@ module Crisantemo
     post "/admin/tags/:id", to: "admin.tags.update"
     post "/admin/tags/:id/merge", to: "admin.tags.merge"
 
+    get "/admin/settings", to: "admin.settings.show"
+    post "/admin/settings", to: "admin.settings.update"
+    get "/admin/settings/languages", to: "admin.languages.index"
+    post "/admin/settings/languages", to: "admin.languages.update"
+    post "/admin/settings/languages/new", to: "admin.languages.create"
+    get "/admin/settings/links/:area", to: "admin.links.edit"
+    post "/admin/settings/links/:area", to: "admin.links.update"
+
     get "/admin/versions/:id", to: "admin.versions.show"
     post "/admin/versions/:id/restore", to: "admin.versions.restore"
 

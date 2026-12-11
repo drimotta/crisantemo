@@ -1,0 +1,9 @@
+<% base = "#{request.env["SCRIPT_NAME"]}/admin/settings" %>
+<nav aria-label="Settings sections">
+  <ul class="admin-nav">
+    <li><a href="<%= base %>">Site</a></li>
+    <li><a href="<%= base %>/languages">Languages</a></li>
+    <li><a href="<%= base %>/links/sidebar">Sidebar links</a></li>
+    <li><a href="<%= base %>/links/footer">Footer links</a></li>
+  </ul>
+</nav>

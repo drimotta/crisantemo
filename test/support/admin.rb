@@ -41,7 +41,8 @@ class AdminRequestTest < RequestTest
   # Submits a form found on the last page, filling the given fields.
   #
   # @param selector [String] CSS selector of the form
-  # @param fields [Hash] field name => value, overriding the form's values
+  # @param fields [Hash] field name => value, overriding the form's values;
+  #   nil leaves the field out (unticks a checkbox)
   def submit_form(selector = "main form", fields = {})
     form = html.at_css(selector) or raise "no form matches #{selector}"
     values = form.css("input[name], textarea[name], select[name]").each_with_object({}) { |input, acc|
@@ -61,6 +62,6 @@ class AdminRequestTest < RequestTest
     }
     method = (form.at_css("input[name=_method]")&.[]("value") || form["method"] || "get").downcase
     values.delete("_method")
-    send(method == "get" ? :get : :post, "#{BASE}#{form["action"]}", values.merge(fields))
+    send(method == "get" ? :get : :post, "#{BASE}#{form["action"]}", values.merge(fields).compact)
   end
 end

@@ -1,0 +1,44 @@
+<% base = "#{request.env["SCRIPT_NAME"]}/admin/settings/languages" %>
+<h1>Languages</h1>
+<%= render "admin/settings/subnav" %>
+
+<form method="post" action="<%= base %>" class="admin-form">
+  <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+  <p class="hint">English is the default and is always enabled. Disabled languages' URLs answer “not found”.</p>
+  <table>
+    <caption class="sr-only">Languages</caption>
+    <thead><tr><th scope="col">Language</th><th scope="col">Code</th><th scope="col">Position</th><th scope="col">Enabled</th></tr></thead>
+    <tbody>
+      <% languages.each do |lang| %>
+        <tr>
+          <th scope="row"><%= lang.name %></th>
+          <td><%= lang.code %></td>
+          <td>
+            <label class="sr-only" for="lang-<%= lang.code %>-position">Position of <%= lang.name %></label>
+            <input id="lang-<%= lang.code %>-position" type="number" min="0" name="languages[<%= lang.code %>][position]" value="<%= lang.position %>">
+          </td>
+          <td>
+            <% if lang.code == "en" %>
+              always
+            <% else %>
+              <label class="sr-only" for="lang-<%= lang.code %>-enabled">Enable <%= lang.name %></label>
+              <input id="lang-<%= lang.code %>-enabled" type="checkbox" name="languages[<%= lang.code %>][enabled]" value="1" <%= "checked" if lang.enabled %>>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  <p><button type="submit">Save languages</button></p>
+</form>
+
+<h2>Add a language</h2>
+<form method="post" action="<%= base %>/new" class="admin-form" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+  <%= render "admin/shared/error_summary", errors: %>
+  <%= render "admin/shared/field", name: "code", label: "Code", value: new_language[:code], errors:, required: true,
+             hint: "Becomes the URL suffix, e.g. it or pt-br." %>
+  <%= render "admin/shared/field", name: "name", label: "Name", value: new_language[:name], errors:, required: true,
+             hint: "In the language itself, e.g. Italiano." %>
+  <p><button type="submit">Add language</button></p>
+</form>

@@ -30,7 +30,7 @@
         </fieldset>
       <% end %>
     </div>
-    <p id="links-order-status" class="sr-only" role="status" aria-live="polite"></p>
+    <%= render "admin/shared/reorder_status", id: "links-order-status" %>
   <% end %>
 
   <% unless blank.empty? %>

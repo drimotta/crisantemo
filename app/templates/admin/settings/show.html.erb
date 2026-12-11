@@ -78,32 +78,21 @@
           <% key = component[:key] %>
           <% name = key.capitalize %>
           <tr data-reorder-item data-sidebar-row="<%= key %>" data-label="<%= name %>">
-            <th scope="row">
-              <%# Hidden from assistive tech: the move buttons are the accessible way to reorder. %>
-              <span class="drag-handle" data-drag-handle hidden aria-hidden="true">⠿</span>
-              <%= name %>
-            </th>
+            <th scope="row"><%= render "admin/shared/drag_handle" %> <%= name %></th>
             <td>
-              <span class="sidebar-position" data-position-field>
-                <label class="sr-only" for="sidebar-<%= key %>-position">Position of <%= name %></label>
-                <input id="sidebar-<%= key %>-position" type="number" min="1" name="sidebar[<%= key %>][position]" value="<%= index + 1 %>">
-              </span>
-              <% [["up", "↑"], ["down", "↓"]].each do |direction, arrow| %>
-                <button type="button" class="button-ghost move-button" data-move="<%= direction %>" hidden>
-                  <span aria-hidden="true"><%= arrow %></span><span class="sr-only">Move <%= name %> <%= direction %></span>
-                </button>
-              <% end %>
+              <%= render "admin/shared/position_field", id: "sidebar-#{key}-position", name: "sidebar[#{key}][position]",
+                         value: index + 1, label: "Position of #{name}" %>
+              <%= render "admin/shared/move_buttons", name: %>
             </td>
             <td>
-              <label class="sr-only" for="sidebar-<%= key %>-visible">Show <%= name %></label>
-              <input id="sidebar-<%= key %>-visible" class="switch" type="checkbox" role="switch"
-                     name="sidebar[<%= key %>][visible]" value="1" <%= "checked" if component[:visible] %>>
+              <%= render "admin/shared/switch", id: "sidebar-#{key}-visible", name: "sidebar[#{key}][visible]",
+                         label: "Show #{name}", checked: component[:visible] %>
             </td>
           </tr>
         <% end %>
       </tbody>
     </table>
-    <p id="sidebar-order-status" class="sr-only" role="status" aria-live="polite"></p>
+    <%= render "admin/shared/reorder_status", id: "sidebar-order-status" %>
   </fieldset>
 
   <p><button type="submit">Save settings</button></p>

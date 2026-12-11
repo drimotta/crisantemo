@@ -152,6 +152,10 @@ CREATE TABLE `sessions`(
   `last_seen_at` timestamp NOT NULL
 );
 CREATE INDEX `sessions_user_id_index` ON `sessions`(`user_id`);
+CREATE TABLE `tag_redirects`(
+  `slug` varchar(255) NOT NULL PRIMARY KEY,
+  `tag_id` integer NOT NULL REFERENCES `tags` ON DELETE CASCADE
+);
 INSERT INTO schema_migrations (filename) VALUES
 ('20261210212708_create_languages.rb'),
 ('20261210212800_create_posts_and_slugs.rb'),
@@ -161,4 +165,5 @@ INSERT INTO schema_migrations (filename) VALUES
 ('20261211000000_create_settings.rb'),
 ('20261211000100_create_links.rb'),
 ('20261211010000_create_post_search.rb'),
-('20261211020000_create_users_and_sessions.rb');
+('20261211020000_create_users_and_sessions.rb'),
+('20261211030000_create_tag_redirects.rb');

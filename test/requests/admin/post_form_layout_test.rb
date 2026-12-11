@@ -27,14 +27,14 @@ class AdminPostFormLayoutTest < AdminRequestTest
     assert_equal placeholder, field(name)["placeholder"] if placeholder
   end
 
-  test "groups the fields in the order of the published post, separated by rules" do
+  test "groups the fields in the order of the published post" do
     groups = form.css("> .post-editor-group").map { |group|
       group.css("[name]:not([type=hidden])").map { _1["name"] }
     }
 
     assert_equal [%w[title], %w[slug published_at language tags], %w[image image_alt abstract], %w[lead], %w[body]],
                  groups
-    assert_equal groups.size - 1, form.css("> hr").size
+    assert_empty form.css("hr"), "groups are set apart by space, not rules"
   end
 
   test "the title is set like the post's heading, with a Title placeholder" do

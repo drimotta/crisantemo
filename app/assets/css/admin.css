@@ -800,17 +800,15 @@
 
   /* The post form (admin/posts/new, the post's page, a translation): its
      fields read like the published post. Groups follow the post's order,
-     separated by rules; fields have no border or visible caption, and
+     set apart by space; fields have no border or visible caption, and
      carry the public classes (.post-title, .lead, .body, .summary, see
      app.css) for the same face and size. */
   .admin-form.post-editor {
     max-width: 46rem;
   }
 
-  .post-editor > hr {
-    border: 0;
-    border-top: 1px solid var(--a-border);
-    margin-block: 1rem;
+  .post-editor-group + .post-editor-group {
+    margin-top: 1.5rem;
   }
 
   .admin .post-editor .field-bare {

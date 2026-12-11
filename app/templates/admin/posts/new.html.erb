@@ -11,21 +11,17 @@
   <div class="post-editor-group">
     <%= render "admin/posts/title_field", form:, errors: %>
   </div>
-  <hr>
   <div class="post-editor-group">
     <%= render "admin/posts/meta_fields", form:, errors:, time_zone:, languages: %>
   </div>
-  <hr>
   <div class="post-editor-group">
     <%= render "admin/posts/image_field", form:, errors:, current_image: nil %>
     <%= render "admin/posts/image_alt_field", form:, errors: %>
     <%= render "admin/posts/abstract_field", form:, errors: %>
   </div>
-  <hr>
   <div class="post-editor-group">
     <%= render "admin/posts/lead_field", form:, errors: %>
   </div>
-  <hr>
   <div class="post-editor-group">
     <%= render "admin/posts/body_field", form:, errors: %>
   </div>

@@ -168,6 +168,21 @@ module Crisantemo
         Success(latest[:id])
       end
 
+      # Returns a post to the draft state: none of its translations is
+      # published any more, so readers can't find it anywhere. Versions and
+      # their publication history are kept; publishing again brings the
+      # text back (see #publish).
+      #
+      # @param id [Integer] the post
+      # @return [Success(Integer)] the post id, also for a post already in
+      #   draft; Failure for an unknown post
+      def unpublish(id)
+        return Failure(post: ["not found"]) unless db[:posts].where(id:).count.positive?
+
+        db[:post_translations].where(post_id: id).update(published_version_id: nil)
+        Success(id)
+      end
+
       # Copies an old version into a new draft version.
       #
       # @return [Success(Integer)] the new version id

@@ -17,6 +17,9 @@ pt-br:
     tags: "Tags"
   content:
     fallback_notice: "Não disponível em %{language}. Exibindo a versão em inglês."
+  search:
+    title: "Busca"
+    no_results: "Nenhum post corresponde a “%{query}”."
   pagination:
     label: "Páginas"
     next: "Posts anteriores"

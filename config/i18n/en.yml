@@ -19,6 +19,9 @@ en:
     tags: "Tags"
   content:
     fallback_notice: "Not available in %{language}. Showing the English version."
+  search:
+    title: "Search"
+    no_results: "No posts match “%{query}”."
   pagination:
     label: "Pages"
     next: "Older posts"

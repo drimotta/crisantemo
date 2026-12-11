@@ -9,7 +9,7 @@ module Crisantemo
     # several processes each would count separately, which only loosens the
     # limits proportionally.
     #
-    # Registered as "web.rate_limiter" by config/providers/rate_limiter.rb,
+    # Registered as "rate_limiter" by config/providers/rate_limiter.rb,
     # so the whole app shares one instance.
     class RateLimiter
       # @param clock [#call] returns the current Time

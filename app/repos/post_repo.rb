@@ -107,6 +107,23 @@ module Crisantemo
         paginate(dataset, page:, language:)
       end
 
+      # Full-text search over the published version of posts in `language`,
+      # best matches first (FTS5 bm25 rank).
+      #
+      # @param query [Content::SearchQuery] a non-blank query
+      # @return [Listing]
+      def search(language:, now:, page:, query:)
+        matches = db[:post_search]
+          .where(Sequel.lit("post_search MATCH ?", query.to_fts))
+          .select(:post_translation_id, Sequel.lit("rank").as(:rank))
+
+        dataset = public_posts(language:, now:)
+          .join(matches.as(:matches), {post_translation_id: Sequel[:post_translations][:id]})
+
+        paginate(dataset, page:, language:,
+                 order: [Sequel[:matches][:rank], Sequel.desc(Sequel[:posts][:published_at])])
+      end
+
       # Months with at least one public post in `language`, newest first.
       #
       # @return [Array<Month>]
@@ -169,11 +186,13 @@ module Crisantemo
           )
       end
 
-      def paginate(dataset, page:, language:)
+      NEWEST_FIRST = [Sequel.desc(Sequel[:posts][:published_at]), Sequel.desc(Sequel[:posts][:id])].freeze
+
+      def paginate(dataset, page:, language:, order: NEWEST_FIRST)
         total_pages = [(dataset.count.to_f / PER_PAGE).ceil, 1].max
 
         rows = dataset
-          .order(Sequel.desc(Sequel[:posts][:published_at]), Sequel.desc(Sequel[:posts][:id]))
+          .order(*order)
           .limit(PER_PAGE, (page - 1) * PER_PAGE)
           .all
 

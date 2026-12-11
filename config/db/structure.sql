@@ -89,6 +89,51 @@ CREATE TABLE `link_labels`(
   `label` varchar(255) NOT NULL,
   PRIMARY KEY(`link_id`, `language_code`)
 );
+CREATE VIRTUAL TABLE post_search USING fts5(
+  title,
+  abstract,
+  lead,
+  body,
+  post_translation_id UNINDEXED,
+  tokenize = 'unicode61 remove_diacritics 2'
+)
+/* post_search(
+  title,
+  abstract,
+  lead,
+  body,
+  post_translation_id
+) */;
+CREATE TABLE 'post_search_data'(id INTEGER PRIMARY KEY, block BLOB);
+CREATE TABLE 'post_search_idx'(
+  segid,
+  term,
+  pgno,
+  PRIMARY KEY(segid, term)
+) WITHOUT ROWID;
+CREATE TABLE 'post_search_content'(id INTEGER PRIMARY KEY, c0, c1, c2, c3, c4);
+CREATE TABLE 'post_search_docsize'(id INTEGER PRIMARY KEY, sz BLOB);
+CREATE TABLE 'post_search_config'(k PRIMARY KEY, v) WITHOUT ROWID;
+CREATE TRIGGER post_search_after_insert AFTER INSERT ON post_translations
+WHEN NEW.published_version_id IS NOT NULL
+BEGIN
+  INSERT INTO post_search (post_translation_id, title, abstract, lead, body)
+SELECT NEW.id, v.title, coalesce(v.abstract, ''), coalesce(v.lead, ''), v.body
+FROM post_versions v WHERE v.id = NEW.published_version_id;
+
+END;
+CREATE TRIGGER post_search_after_update AFTER UPDATE OF published_version_id ON post_translations
+BEGIN
+  DELETE FROM post_search WHERE post_translation_id = OLD.id;
+  INSERT INTO post_search (post_translation_id, title, abstract, lead, body)
+SELECT NEW.id, v.title, coalesce(v.abstract, ''), coalesce(v.lead, ''), v.body
+FROM post_versions v WHERE v.id = NEW.published_version_id;
+
+END;
+CREATE TRIGGER post_search_after_delete AFTER DELETE ON post_translations
+BEGIN
+  DELETE FROM post_search WHERE post_translation_id = OLD.id;
+END;
 INSERT INTO schema_migrations (filename) VALUES
 ('20261210212708_create_languages.rb'),
 ('20261210212800_create_posts_and_slugs.rb'),
@@ -96,4 +141,5 @@ INSERT INTO schema_migrations (filename) VALUES
 ('20261210213000_create_tags.rb'),
 ('20261210230000_create_pages.rb'),
 ('20261211000000_create_settings.rb'),
-('20261211000100_create_links.rb');
+('20261211000100_create_links.rb'),
+('20261211010000_create_post_search.rb');

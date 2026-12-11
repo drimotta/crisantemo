@@ -71,10 +71,18 @@ module TestSupport
         # Deletes every row of every table except migrations. Foreign key
         # checks are switched off on the same connection meanwhile, since
         # SQLite can't order deletes across tables that reference each other.
+        #
+        # FTS5 shadow tables (`<virtual>_data`, `_idx`, ...) are skipped:
+        # deleting from the virtual table clears them consistently.
         def wipe(db)
+          virtual = db[:sqlite_master].where(Sequel.like(:sql, "CREATE VIRTUAL TABLE%")).select_map(:name)
+          tables = (db.tables - [:schema_migrations]).reject { |table|
+            virtual.any? { table.to_s.start_with?("#{_1}_") }
+          }
+
           db.synchronize do
             db.run("PRAGMA foreign_keys = OFF")
-            (db.tables - [:schema_migrations]).each { db[_1].delete }
+            tables.each { db[_1].delete }
           ensure
             db.run("PRAGMA foreign_keys = ON")
           end

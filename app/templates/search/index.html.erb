@@ -1,0 +1,15 @@
+<h1><%= page_title %></h1>
+
+<form method="get" action="<%= localized_path("/search") %>" role="search">
+  <label for="search-query"><%= t("sidebar.search") %></label>
+  <input id="search-query" type="search" name="q" value="<%= query.text %>" maxlength="200">
+  <button type="submit"><%= t("sidebar.search_button") %></button>
+</form>
+
+<% if listing %>
+  <% if entries.empty? %>
+    <p><%= t("search.no_results", query: query.text) %></p>
+  <% else %>
+    <%= render "shared/listing", entries:, listing:, listing_path:, page_query: %>
+  <% end %>
+<% end %>

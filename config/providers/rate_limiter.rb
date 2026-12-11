@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
-# One rate limiter for the whole app; its counters live in memory.
-Hanami.app.register_provider(:rate_limiter, namespace: "web") do
+# One rate limiter for the whole app ("rate_limiter"); its counters live
+# in memory.
+Hanami.app.register_provider(:rate_limiter) do
   start do
     require "crisantemo/web/rate_limiter"
 

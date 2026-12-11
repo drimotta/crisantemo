@@ -851,13 +851,41 @@
     box-shadow: inset 0 -2px 0 var(--a-danger);
   }
 
-  /* The date and language: plain pickers, tinted to look clickable. */
+  /* The date and language: plain pickers, tinted to look clickable, the
+     same height side by side. The select drops the browser's own look,
+     whose arrow sat against its edge, for a chevron drawn on its field
+     (a data: image would need img-src data: in the CSP). */
   .admin input.bare[type="datetime-local"],
   .admin select.bare {
     width: auto;
-    padding: 0.35rem 0.6rem;
+    height: 2.25rem;
+    padding: 0 0.6rem;
     background: var(--a-hover);
     font-size: 0.92rem;
+    line-height: 2.25rem;
+  }
+
+  .admin select.bare {
+    appearance: none;
+    padding-inline-end: 2rem;
+    cursor: pointer;
+  }
+
+  .post-editor .field:has(> select.bare) {
+    position: relative;
+  }
+
+  .post-editor .field:has(> select.bare)::after {
+    content: "";
+    position: absolute;
+    inset-inline-end: 0.8rem;
+    top: 0.8rem;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-inline-end: 2px solid var(--a-muted);
+    border-bottom: 2px solid var(--a-muted);
+    transform: rotate(45deg);
+    pointer-events: none;
   }
 
   .admin .bare.code {

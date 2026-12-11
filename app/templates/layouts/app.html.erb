@@ -3,6 +3,9 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <% if request.env[Crisantemo::AdminAction::PREVIEW_ENV_KEY] %>
+      <meta name="robots" content="noindex, nofollow">
+    <% end %>
     <title><%= page_title ? "#{page_title} · #{site.title(language)}" : site.title(language) %></title>
     <% description = meta_description || site.description(language) %>
     <% canonical_url = "#{localized_url(canonical_path, language: canonical_language)}#{canonical_query}" %>

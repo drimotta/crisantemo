@@ -1,0 +1,55 @@
+<% base = "#{request.env["SCRIPT_NAME"]}/admin/posts/#{post.id}" %>
+<h1>Post: <%= post.slug %></h1>
+
+<% if post.deleted? %>
+  <p class="notice" role="status">This post is deleted: all its URLs answer “not found”.</p>
+<% end %>
+
+<section aria-labelledby="translations-heading">
+  <h2 id="translations-heading">Translations</h2>
+  <ul>
+    <% languages.each do |lang| %>
+      <% translation = post.translations[lang.code] %>
+      <li>
+        <a href="<%= base %>/<%= lang.code %>"><%= lang.name %></a>:
+        <% if translation.nil? %>
+          not translated yet
+        <% elsif translation.state == :draft %>
+          draft
+        <% elsif translation.state == :changed %>
+          published, with unpublished changes
+        <% else %>
+          published
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>
+
+<section aria-labelledby="details-heading">
+  <h2 id="details-heading">Slug, date and tags</h2>
+  <form method="post" action="<%= base %>" class="admin-form" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+    <%= render "admin/shared/error_summary", errors: %>
+    <%= render "admin/posts/meta_fields", form:, errors:, time_zone: %>
+    <% unless post.old_slugs.empty? %>
+      <p class="hint">Old slugs, redirecting here: <%= post.old_slugs.join(", ") %></p>
+    <% end %>
+    <p><button type="submit">Save</button></p>
+  </form>
+</section>
+
+<section aria-labelledby="danger-heading">
+  <h2 id="danger-heading"><%= post.deleted? ? "Restore" : "Delete" %></h2>
+  <% if post.deleted? %>
+    <form method="post" action="<%= base %>/restore">
+      <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+      <button type="submit">Restore this post</button>
+    </form>
+  <% else %>
+    <form method="post" action="<%= base %>/delete">
+      <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+      <button type="submit">Delete this post</button>
+    </form>
+  <% end %>
+</section>

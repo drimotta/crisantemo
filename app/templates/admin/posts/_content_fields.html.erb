@@ -1,0 +1,7 @@
+<%# Title, abstract, lead and Markdown body. Locals: form, errors. %>
+<%= render "admin/shared/field", name: "title", label: "Title", value: form[:title], errors:, required: true %>
+<%= render "admin/shared/field", name: "abstract", label: "Abstract", value: form[:abstract], errors:, textarea: true, rows: 3,
+           hint: "Optional. Shown in listings and feeds instead of the first paragraph; never on the post page." %>
+<%= render "admin/shared/field", name: "lead", label: "Lead", value: form[:lead], errors:, textarea: true, rows: 3 %>
+<%= render "admin/shared/field", name: "body", label: "Body", value: form[:body], errors:, textarea: true, rows: 20,
+           hint: "GitHub Flavored Markdown. Images: ![alt text](https://allowed.host/image.jpg \"Caption\")." %>

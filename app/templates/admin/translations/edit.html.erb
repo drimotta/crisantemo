@@ -1,0 +1,68 @@
+<% base = "#{request.env["SCRIPT_NAME"]}/admin/posts/#{post.id}/#{language.code}" %>
+<p><a href="<%= request.env["SCRIPT_NAME"] %>/admin/posts/<%= post.id %>">← Post: <%= post.slug %></a></p>
+<h1><%= language.name %> translation</h1>
+
+<% if translation %>
+  <section aria-labelledby="publish-heading">
+    <h2 id="publish-heading">Publishing</h2>
+    <% if translation.state == :draft %>
+      <p>This translation is a draft: readers don't see it yet.</p>
+    <% elsif translation.state == :changed %>
+      <p>Published, with unpublished changes: readers see an older version.</p>
+    <% else %>
+      <p>Published: readers see the latest version.</p>
+    <% end %>
+    <p><a href="<%= base %>/preview">Preview the latest version</a></p>
+    <% unless translation.state == :published %>
+      <form method="post" action="<%= base %>/publish">
+        <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+        <% if translation.state == :changed %>
+          <p>
+            <input type="checkbox" id="minor" name="minor" value="1">
+            <label for="minor">Minor edit (a typo fix): don't change the “edited on” note</label>
+          </p>
+        <% end %>
+        <button type="submit">Publish the latest version</button>
+      </form>
+    <% end %>
+  </section>
+<% end %>
+
+<section aria-labelledby="edit-heading">
+  <h2 id="edit-heading">Content</h2>
+  <form method="post" action="<%= base %>" class="admin-form" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+    <%= render "admin/shared/error_summary", errors: %>
+    <%= render "admin/posts/content_fields", form:, errors: %>
+    <p><button type="submit">Save as draft</button></p>
+  </form>
+</section>
+
+<% if translation %>
+  <section aria-labelledby="versions-heading">
+    <h2 id="versions-heading">Versions</h2>
+    <table class="versions">
+      <caption class="sr-only">Versions, newest first</caption>
+      <thead>
+        <tr><th scope="col">Saved</th><th scope="col">By</th><th scope="col">Status</th></tr>
+      </thead>
+      <tbody>
+        <% translation.versions.each do |version| %>
+          <tr>
+            <td><a href="<%= request.env["SCRIPT_NAME"] %>/admin/versions/<%= version.id %>"><%= format_time.call(version.created_at) %></a></td>
+            <td><%= version.user_name || "—" %></td>
+            <td>
+              <% if version.id == translation.published_version_id %>
+                live
+              <% elsif version.published_at %>
+                published <%= format_time.call(version.published_at) %><%= " (minor)" if version.minor %>
+              <% else %>
+                draft
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </section>
+<% end %>

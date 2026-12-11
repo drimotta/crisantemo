@@ -1,0 +1,157 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+# Drives docs/user-stories/v0.1.0/03-writing-posts.md through the admin UI.
+class AdminPostsTest < AdminRequestTest
+  setup do
+    create_language("pt-br", name: "Português", position: 1)
+    Hanami.app["repos.settings_repo"].update(time_zone: "America/Sao_Paulo", image_hosts: ["img.example"])
+    sign_in_as_admin
+  end
+
+  def admin_posts = Hanami.app["repos.admin_post_repo"]
+  def public_post(slug, language: "en") = Hanami.app["repos.post_repo"].find_public(slug:, language:, now: Time.now.utc)
+
+  def create_via_form(slug: "hello", published_at: "2026-03-01T10:00", **fields)
+    admin_get "/admin/posts/new"
+    submit_form("main form", {"slug" => slug, "published_at" => published_at, "tags" => "ruby",
+                              "title" => "Hello", "lead" => "Lead.", "body" => "Body."}.merge(fields))
+  end
+
+  def post_id = URI(last_response.headers["location"]).path[%r{/admin/posts/(\d+)}, 1].to_i
+
+  test "creates a draft post from the form, converting the date from the site time zone" do
+    create_via_form
+
+    assert_equal 302, last_response.status
+    detail = admin_posts.find(post_id)
+    assert_equal "hello", detail.slug
+    assert_equal Time.utc(2026, 3, 1, 13, 0), detail.published_at
+    assert_equal :draft, detail.translations["en"].state
+    assert_nil public_post("hello")
+  end
+
+  test "shows errors and keeps the input" do
+    create_via_form(slug: "Bad Slug", title: "", body: "![x](http://evil.example/a.jpg)")
+
+    assert_equal 422, last_response.status
+    assert html.at_css("[role=alert]")
+    assert_equal "Bad Slug", html.at_css("input[name=slug]")["value"]
+    assert_includes html.at_css("textarea[name=body]").text, "evil.example"
+    assert_equal "true", html.at_css("input[name=slug]")["aria-invalid"]
+  end
+
+  test "lists posts with each translation's state" do
+    create_via_form
+    admin_get "/admin/posts"
+
+    row = html.at_css("main table tbody tr")
+    assert_includes row.text, "Hello"
+    assert_includes row.text, "en: draft"
+  end
+
+  test "publishes a translation, then publishes a minor edit" do
+    create_via_form
+    id = post_id
+
+    admin_get "/admin/posts/#{id}/en"
+    submit_form("form[action='/admin/posts/#{id}/en/publish']")
+    assert_equal "Hello", public_post("hello").title
+
+    admin_get "/admin/posts/#{id}/en"
+    submit_form("form[action='/admin/posts/#{id}/en']", "body" => "Body, fixed.")
+    assert_equal "Body.", public_post("hello").body, "saving makes a draft"
+
+    admin_get "/admin/posts/#{id}/en"
+    assert_includes html.at_css("main").text, "unpublished changes"
+    submit_form("form[action='/admin/posts/#{id}/en/publish']", "minor" => "1")
+    assert_equal "Body, fixed.", public_post("hello").body
+    assert_nil public_post("hello").edited_at
+  end
+
+  test "adds a translation in another language" do
+    create_via_form
+    id = post_id
+
+    admin_get "/admin/posts/#{id}"
+    assert html.at_css("a[href='/admin/posts/#{id}/pt-br']"), "offers missing languages"
+
+    admin_get "/admin/posts/#{id}/pt-br"
+    submit_form("form[action='/admin/posts/#{id}/pt-br']", "title" => "Olá", "body" => "Corpo.")
+    assert_equal :draft, admin_posts.find(id).translations["pt-br"].state
+  end
+
+  test "previews the latest draft as the public page, only when signed in" do
+    create_via_form(body: "Some **draft** text.")
+    id = post_id
+
+    admin_get "/admin/posts/#{id}/en/preview"
+    assert_equal 200, last_response.status
+    assert_includes html.at_css("main article").inner_html, "<strong>draft</strong>"
+    assert_equal "noindex, nofollow", html.at_css("meta[name=robots]")["content"]
+
+    clear_cookies
+    admin_get "/admin/posts/#{id}/en/preview"
+    assert_equal 302, last_response.status
+  end
+
+  test "shows the version history and restores an old version as a new draft" do
+    create_via_form
+    id = post_id
+    admin_get "/admin/posts/#{id}/en"
+    submit_form("form[action='/admin/posts/#{id}/en']", "body" => "Second.")
+
+    admin_get "/admin/posts/#{id}/en"
+    versions = html.css("table.versions tbody tr")
+    assert_equal 2, versions.size
+    oldest = admin_posts.find(id).translations["en"].versions.last
+
+    admin_get "/admin/versions/#{oldest.id}"
+    assert_includes html.at_css("main").text, "Body."
+    submit_form("form[action='/admin/versions/#{oldest.id}/restore']")
+
+    assert_equal 3, admin_posts.find(id).translations["en"].versions.size
+    assert_equal "Body.", admin_posts.find(id).translations["en"].latest.body
+  end
+
+  test "changes the slug, keeping the old one as a redirect" do
+    create_via_form
+    id = post_id
+    admin_get "/admin/posts/#{id}/en"
+    submit_form("form[action='/admin/posts/#{id}/en/publish']")
+
+    admin_get "/admin/posts/#{id}"
+    submit_form("form[action='/admin/posts/#{id}']", "slug" => "hi")
+
+    assert_equal "hi", public_post("hello").slug
+  end
+
+  test "soft-deletes and restores a post" do
+    create_via_form
+    id = post_id
+    admin_get "/admin/posts/#{id}/en"
+    submit_form("form[action='/admin/posts/#{id}/en/publish']")
+
+    admin_get "/admin/posts/#{id}"
+    submit_form("form[action='/admin/posts/#{id}/delete']")
+    assert_nil public_post("hello")
+
+    admin_get "/admin/posts"
+    assert_includes html.at_css("section.deleted").text, "Hello"
+
+    admin_get "/admin/posts/#{id}"
+    submit_form("form[action='/admin/posts/#{id}/restore']")
+    refute_nil public_post("hello")
+  end
+
+  test "marks scheduled posts" do
+    create_via_form(published_at: "2099-01-01T09:00")
+    id = post_id
+    admin_get "/admin/posts/#{id}/en"
+    submit_form("form[action='/admin/posts/#{id}/en/publish']")
+
+    admin_get "/admin/posts"
+    assert_includes html.at_css("main table tbody tr").text, "scheduled"
+  end
+end

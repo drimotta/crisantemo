@@ -1,0 +1,8 @@
+<%# Slug, publication date and tags. Locals: form, errors, time_zone. %>
+<%= render "admin/shared/field", name: "slug", label: "Slug", value: form[:slug], errors:, required: true,
+           hint: "Lowercase words joined by hyphens. Changing it keeps the old URL as a redirect." %>
+<%= render "admin/shared/field", name: "published_at", label: "Publication date", type: "datetime-local",
+           value: form[:published_at], errors:, required: true,
+           hint: "In #{time_zone}. A future date schedules the post." %>
+<%= render "admin/shared/field", name: "tags", label: "Tags", value: form[:tags], errors:,
+           hint: "Tag slugs separated by commas, e.g. ruby, web." %>

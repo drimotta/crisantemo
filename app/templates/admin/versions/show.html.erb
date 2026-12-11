@@ -1,0 +1,15 @@
+<p><a href="<%= request.env["SCRIPT_NAME"] %>/admin/posts/<%= version.post_id %>/<%= version.language %>">← Back to the translation</a></p>
+<h1>Version saved <%= saved_at %></h1>
+<p>Read-only. Restoring copies it into a new draft; history is kept.</p>
+
+<form method="post" action="<%= request.env["SCRIPT_NAME"] %>/admin/versions/<%= version.id %>/restore">
+  <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+  <button type="submit">Restore as a new draft</button>
+</form>
+
+<article lang="<%= version.language %>">
+  <h2><%= version.title %></h2>
+  <% if version.abstract %><p><strong>Abstract:</strong> <%= version.abstract %></p><% end %>
+  <% if version.lead %><p class="lead"><%= version.lead %></p><% end %>
+  <div class="body"><%= body_html %></div>
+</article>

@@ -24,6 +24,20 @@ module Crisantemo
     post "/admin/users/:id", to: "admin.users.update"
     post "/admin/users/:id/delete", to: "admin.users.delete"
 
+    get "/admin/posts", to: "admin.posts.index"
+    get "/admin/posts/new", to: "admin.posts.new"
+    post "/admin/posts", to: "admin.posts.create"
+    get "/admin/posts/:id", to: "admin.posts.show"
+    post "/admin/posts/:id", to: "admin.posts.update"
+    post "/admin/posts/:id/delete", to: "admin.posts.delete"
+    post "/admin/posts/:id/restore", to: "admin.posts.restore"
+    get "/admin/posts/:id/:language", to: "admin.translations.edit"
+    post "/admin/posts/:id/:language", to: "admin.translations.save"
+    post "/admin/posts/:id/:language/publish", to: "admin.translations.publish"
+    get "/admin/posts/:id/:language/preview", to: "admin.translations.preview"
+    get "/admin/versions/:id", to: "admin.versions.show"
+    post "/admin/versions/:id/restore", to: "admin.versions.restore"
+
     # --- public ---
     get "/archive/:year/:month", to: "archives.month"
     get "/tags/:slug", to: "tags.show"

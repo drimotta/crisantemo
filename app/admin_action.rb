@@ -22,6 +22,10 @@ module Crisantemo
     # Rack env key holding the CSRF token for the current request's forms.
     CSRF_ENV_KEY = "crisantemo.csrf_token"
 
+    # Rack env key set when an admin previews a draft in the public layout,
+    # which then tells search engines not to index the page.
+    PREVIEW_ENV_KEY = "crisantemo.preview"
+
     before :authenticate!
     before :verify_csrf!
 

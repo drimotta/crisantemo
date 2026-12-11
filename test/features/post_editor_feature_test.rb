@@ -96,4 +96,51 @@ class PostEditorFeatureTest < FeatureTest
     id = Hanami.app["relations.slugs"].where(slug: "hello").one[:post_id]
     assert_equal %w[new-tag ruby], admin_posts.find(id).tags
   end
+
+  test "previews a chosen image in the 16:10 frame, cropped to fill it" do
+    frame = find(".image-frame")
+    assert_in_delta 1.6, page.evaluate_script("(r => r.width / r.height)(arguments[0].getBoundingClientRect())", frame), 0.01
+
+    assert_no_field "Image description", visible: true
+
+    attach_file "field-image", UploadHelpers.png(width: 40, height: 10).to_s, make_visible: true
+
+    assert_field "Image description", visible: true
+    preview = find("[data-image-preview]")
+    assert_match(/\Ablob:/, preview[:src])
+    assert page.evaluate_script("arguments[0].complete && arguments[0].naturalWidth > 0", preview),
+           "the Content-Security-Policy lets the preview load"
+    assert_equal "cover", page.evaluate_script("getComputedStyle(arguments[0]).objectFit", preview)
+    assert_selector ".image-frame.has-image", text: "Replace image"
+    assert_accessible
+  end
+
+  test "counts down the abstract's characters left" do
+    find("#field-abstract").send_keys("a" * 10)
+    assert_selector ".char-counter", text: "130 characters left"
+    assert_no_selector ".char-counter.is-low"
+
+    find("#field-abstract").send_keys("a" * 115)
+    assert_selector ".char-counter.is-low", text: "15 characters left"
+  end
+
+  test "keeps the lead on one line, turning Enter and pasted line breaks into spaces" do
+    lead = find("#field-lead")
+    lead.send_keys("One", :enter, "two")
+    assert_equal "One two", lead.value
+
+    page.execute_script(<<~'JS', lead)
+      arguments[0].value = "Three\nfour\r\nfive";
+      arguments[0].dispatchEvent(new Event("input", {bubbles: true}));
+    JS
+    assert_equal "Three four five", lead.value
+  end
+
+  test "grows the text areas with their text" do
+    body = find("#field-body")
+    before = page.evaluate_script("arguments[0].offsetHeight", body)
+    body.send_keys(*(["line", :enter] * 30))
+
+    assert_operator page.evaluate_script("arguments[0].offsetHeight", body), :>, before + 200
+  end
 end

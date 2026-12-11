@@ -4,6 +4,10 @@
 // readers never download admin code.
 import { setUpReorder } from "./reorder.js";
 import { setUpTagPickers } from "./tag_picker.js";
+import { setUpImagePickers } from "./image_picker.js";
+import { setUpTextFields } from "./text_fields.js";
 
 setUpReorder();
 setUpTagPickers();
+setUpImagePickers();
+setUpTextFields();

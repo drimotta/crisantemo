@@ -1,0 +1,5 @@
+<%# Title, lead and Markdown body of a page. Locals: form, errors. %>
+<%= render "admin/shared/field", name: "title", label: "Title", value: form[:title], errors:, required: true %>
+<%= render "admin/shared/field", name: "lead", label: "Lead", value: form[:lead], errors:, textarea: true, rows: 3 %>
+<%= render "admin/shared/field", name: "body", label: "Body", value: form[:body], errors:, textarea: true, rows: 20,
+           hint: "GitHub Flavored Markdown. Saving publishes immediately." %>

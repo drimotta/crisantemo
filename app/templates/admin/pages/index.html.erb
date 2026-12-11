@@ -1,0 +1,23 @@
+<% base = "#{request.env["SCRIPT_NAME"]}/admin/pages" %>
+<h1>Pages</h1>
+
+<p><a href="<%= base %>/new">New page</a></p>
+
+<table>
+  <caption class="sr-only">Static pages by slug</caption>
+  <thead>
+    <tr><th scope="col">Title</th><th scope="col">Slug</th><th scope="col">Languages</th></tr>
+  </thead>
+  <tbody>
+    <% pages.each do |item| %>
+      <tr>
+        <td>
+          <a href="<%= base %>/<%= item.id %>"><%= item.title %></a>
+          <% if item.deleted? %><span class="badge">deleted</span><% end %>
+        </td>
+        <td><%= item.slug %></td>
+        <td><%= item.translations.keys.join(", ") %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

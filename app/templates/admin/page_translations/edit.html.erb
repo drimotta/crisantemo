@@ -1,0 +1,10 @@
+<% base = "#{request.env["SCRIPT_NAME"]}/admin/pages/#{static_page.id}" %>
+<p><a href="<%= base %>">← Page: <%= static_page.slug %></a></p>
+<h1><%= language.name %> translation</h1>
+
+<form method="post" action="<%= base %>/<%= language.code %>" class="admin-form" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+  <%= render "admin/shared/error_summary", errors: %>
+  <%= render "admin/pages/content_fields", form:, errors: %>
+  <p><button type="submit">Publish</button></p>
+</form>

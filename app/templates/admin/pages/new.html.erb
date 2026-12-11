@@ -1,0 +1,11 @@
+<h1>New page</h1>
+<p>Static pages have no drafts: creating the page publishes it. Link it from the sidebar or footer in Settings.</p>
+
+<form method="post" action="<%= request.env["SCRIPT_NAME"] %>/admin/pages" class="admin-form" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+  <%= render "admin/shared/error_summary", errors: %>
+  <%= render "admin/shared/field", name: "slug", label: "Slug", value: form[:slug], errors:, required: true,
+             hint: "Lowercase words joined by hyphens, e.g. about." %>
+  <%= render "admin/pages/content_fields", form:, errors: %>
+  <p><button type="submit">Publish</button></p>
+</form>

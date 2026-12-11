@@ -1,0 +1,52 @@
+<% base = "#{request.env["SCRIPT_NAME"]}/admin/pages/#{static_page.id}" %>
+<h1>Page: <%= static_page.title %></h1>
+
+<% if static_page.deleted? %>
+  <p class="notice" role="status">This page is deleted: its URLs answer “not found” and its links are hidden.</p>
+<% end %>
+
+<section aria-labelledby="translations-heading">
+  <h2 id="translations-heading">Translations</h2>
+  <ul>
+    <% languages.each do |lang| %>
+      <li>
+        <a href="<%= base %>/<%= lang.code %>"><%= lang.name %></a>:
+        <%= static_page.translations[lang.code] ? "published" : "not translated yet" %>
+      </li>
+    <% end %>
+  </ul>
+</section>
+
+<section aria-labelledby="slug-heading">
+  <h2 id="slug-heading">Slug</h2>
+  <form method="post" action="<%= base %>" class="admin-form" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+    <%= render "admin/shared/error_summary", errors: %>
+    <%= render "admin/shared/field", name: "slug", label: "Slug", value: form[:slug], errors:, required: true %>
+    <p><button type="submit">Save</button></p>
+  </form>
+</section>
+
+<section aria-labelledby="danger-heading">
+  <h2 id="danger-heading"><%= static_page.deleted? ? "Restore" : "Delete" %></h2>
+  <% if static_page.deleted? %>
+    <form method="post" action="<%= base %>/restore">
+      <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+      <button type="submit">Restore this page</button>
+    </form>
+  <% else %>
+    <% unless error_statuses.empty? %>
+      <div role="alert" class="notice">
+        <p>This page is shown for <%= error_statuses.join(" and ") %> errors.
+           If you delete it, those errors show a default message instead.</p>
+      </div>
+    <% end %>
+    <form method="post" action="<%= base %>/delete">
+      <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+      <% unless error_statuses.empty? %>
+        <input type="hidden" name="confirm" value="1">
+      <% end %>
+      <button type="submit"><%= error_statuses.empty? ? "Delete this page" : "Delete it anyway" %></button>
+    </form>
+  <% end %>
+</section>

@@ -3,9 +3,12 @@
 #
 # Environment and port
 #
-# HANAMI_HOST limits the listening address, e.g. 127.0.0.1 behind nginx;
-# without it Puma listens on every interface.
-if ENV["HANAMI_HOST"]
+# Behind nginx, Puma listens on a Unix socket (PUMA_SOCKET, set by the
+# deploy setup); filesystem permissions decide who may connect. Otherwise
+# HANAMI_HOST limits the TCP address, or Puma listens on every interface.
+if ENV["PUMA_SOCKET"]
+  bind "unix://#{ENV["PUMA_SOCKET"]}"
+elsif ENV["HANAMI_HOST"]
   bind "tcp://#{ENV["HANAMI_HOST"]}:#{ENV.fetch("HANAMI_PORT", 2300)}"
 else
   port ENV.fetch("HANAMI_PORT", 2300)

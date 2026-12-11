@@ -29,6 +29,13 @@ module Crisantemo
       Detail = Data.define(:id, :slug, :old_slugs, :published_at, :deleted_at, :image_data, :tags,
                            :translations) do
         def deleted? = !deleted_at.nil?
+
+        # The translation the post edit page shows: the default language's,
+        # or else the first one (the language the post was written in).
+        #
+        # @param default [String] the site's default language code
+        # @return [String, nil] nil for a post without translations
+        def main_language(default) = translations.key?(default) ? default : translations.keys.first
       end
 
       # A row of the admin post list.

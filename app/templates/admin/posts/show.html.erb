@@ -43,6 +43,16 @@
         <button type="submit">Publish the latest version</button>
       </form>
     <% end %>
+    <% unless main_translation.state == :draft %>
+      <%# Every language goes back to draft, not only this one: otherwise
+          readers would get another translation as a fallback. %>
+      <form method="post" action="<%= base %>/unpublish" class="unpublish">
+        <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+        <p class="hint" id="unpublish-hint">Returns the post to draft in every language: readers won't find it
+          until you publish it again.</p>
+        <button type="submit" class="button-secondary" aria-describedby="unpublish-hint">Unpublish</button>
+      </form>
+    <% end %>
   </section>
 <% end %>
 

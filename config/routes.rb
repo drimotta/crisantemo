@@ -31,6 +31,8 @@ module Crisantemo
     post "/admin/posts/:id", to: "admin.posts.update"
     post "/admin/posts/:id/delete", to: "admin.posts.delete"
     post "/admin/posts/:id/restore", to: "admin.posts.restore"
+    # Before the :language routes, which would take "unpublish" for a code.
+    post "/admin/posts/:id/unpublish", to: "admin.posts.unpublish"
     get "/admin/posts/:id/:language", to: "admin.translations.edit"
     post "/admin/posts/:id/:language", to: "admin.translations.save"
     post "/admin/posts/:id/:language/publish", to: "admin.translations.publish"

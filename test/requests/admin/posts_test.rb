@@ -191,6 +191,25 @@ class AdminPostsTest < AdminRequestTest
     assert_equal :published, admin_posts.find(id).translations["en"].state
   end
 
+  test "unpublishes a post from its page, returning it to draft in every language" do
+    create_via_form
+    id = post_id
+    admin_get "/admin/posts/#{id}"
+    refute html.at_css("form[action='/admin/posts/#{id}/unpublish']"), "a draft has nothing to unpublish"
+    submit_form("form[action='/admin/posts/#{id}/en/publish']")
+    refute_nil public_post("hello")
+
+    admin_get "/admin/posts/#{id}"
+    submit_form("form[action='/admin/posts/#{id}/unpublish']")
+
+    assert_equal "/admin/posts/#{id}", URI(last_response.headers["location"]).path
+    assert_nil public_post("hello")
+    assert_equal :draft, admin_posts.find(id).translations["en"].state
+    follow_redirect!
+    assert_includes html.at_css(".notice").text, "Unpublished"
+    assert html.at_css("form[action='/admin/posts/#{id}/en/publish']"), "it can be published again"
+  end
+
   test "the post page replaces the image, or keeps it when no file is chosen" do
     create_via_form
     id = post_id

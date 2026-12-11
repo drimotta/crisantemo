@@ -51,4 +51,7 @@ group :test do
   # Web integration
   gem "capybara"
   gem "rack-test"
+
+  # Browser tests in headless Chrome. WCAG checks inject axe-core from npm.
+  gem "cuprite"
 end

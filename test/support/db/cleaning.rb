@@ -4,8 +4,13 @@ require "database_cleaner/sequel"
 
 module TestSupport
   module DB
-    # Wraps each test in a transaction that is rolled back afterwards, and
-    # truncates every table (except migrations) once before the first test.
+    # Keeps tests isolated from each other's data.
+    #
+    # - By default each test runs in a transaction rolled back afterwards.
+    # - Browser tests (`js!`) can't: the app serves them from another thread
+    #   with its own connection, which wouldn't see uncommitted rows. Those
+    #   tests commit, and every table is wiped after each test.
+    # - Every table is also wiped once before the first test.
     #
     # Adapted from the hanami-minitest generator template.
     module Cleaning
@@ -14,28 +19,28 @@ module TestSupport
       end
 
       module ClassMethods
-        # Use truncation instead of a transaction, for tests where the app
-        # runs in another thread (browser tests).
+        # Commit test data and wipe tables afterwards, instead of rolling back.
         def db_cleaning_with_truncation!
           @db_cleaning_with_truncation = true
         end
 
         def js! = db_cleaning_with_truncation!
+
+        # Class-level instance variables are not inherited, so look up the
+        # ancestry: FeatureTest sets it once for every browser test.
+        def db_cleaning_with_truncation?
+          ancestors.any? { _1.instance_variable_get(:@db_cleaning_with_truncation) }
+        end
       end
 
       def setup
-        Cleaning.once do
+        Cleaning.once { Cleaning.all_databases.each { Cleaning.wipe(_1) } }
+
+        unless self.class.db_cleaning_with_truncation?
           Cleaning.all_databases.each do |db|
-            DatabaseCleaner[:sequel, db: db].clean_with :truncation, except: ["schema_migrations"]
+            DatabaseCleaner[:sequel, db: db].strategy = :transaction
+            DatabaseCleaner[:sequel, db: db].start
           end
-        end
-
-        use_truncation = self.class.instance_variable_get(:@db_cleaning_with_truncation)
-        strategy = use_truncation ? :truncation : :transaction
-
-        Cleaning.all_databases.each do |db|
-          DatabaseCleaner[:sequel, db: db].strategy = strategy
-          DatabaseCleaner[:sequel, db: db].start
         end
 
         super
@@ -43,7 +48,11 @@ module TestSupport
 
       def teardown
         Cleaning.all_databases.each do |db|
-          DatabaseCleaner[:sequel, db: db].clean
+          if self.class.db_cleaning_with_truncation?
+            Cleaning.wipe(db)
+          else
+            DatabaseCleaner[:sequel, db: db].clean
+          end
         end
 
         super
@@ -57,6 +66,18 @@ module TestSupport
           yield
 
           @cleaned_once = true
+        end
+
+        # Deletes every row of every table except migrations. Foreign key
+        # checks are switched off on the same connection meanwhile, since
+        # SQLite can't order deletes across tables that reference each other.
+        def wipe(db)
+          db.synchronize do
+            db.run("PRAGMA foreign_keys = OFF")
+            (db.tables - [:schema_migrations]).each { db[_1].delete }
+          ensure
+            db.run("PRAGMA foreign_keys = ON")
+          end
         end
 
         def all_databases

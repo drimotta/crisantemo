@@ -18,14 +18,18 @@ gem "puma", ">= 7.1"
 gem "rake"
 gem "sqlite3"
 
+# Content rendering: GitHub Flavored Markdown, server-side code highlighting,
+# and allowlist HTML sanitization as defense in depth.
+gem "commonmarker", "~> 2.0"
+gem "rouge", "~> 4.0"
+gem "sanitize", "~> 7.0"
+
 group :development do
   gem "hanami-webconsole", "~> 3.0.0"
 end
 
 group :development, :test do
   gem "dotenv"
-  # Syntax highlighting SQL logs
-  gem "rouge"
 end
 
 group :cli, :development do

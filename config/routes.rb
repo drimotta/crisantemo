@@ -4,11 +4,18 @@ module Crisantemo
   # Routes, relative to the mount path. Every public route also answers with
   # a language suffix, handled before routing by Web::LanguageSuffix.
   #
-  # The first segments used here ("archive", "tags", ...) are reserved and
-  # can't be used as slugs.
+  # The first segments used here ("admin", "archive", "tags", "search",
+  # "feed", ...) are reserved and can't be used as slugs.
   class Routes < Hanami::Routes
     root to: "home.index"
 
+    # --- admin (English only, no language suffix) ---
+    get "/admin", to: "admin.dashboard.show"
+    get "/admin/sign-in", to: "admin.sessions.new"
+    post "/admin/sign-in", to: "admin.sessions.create"
+    post "/admin/sign-out", to: "admin.sessions.destroy"
+
+    # --- public ---
     get "/archive/:year/:month", to: "archives.month"
     get "/tags/:slug", to: "tags.show"
     get "/search", to: "search.index"

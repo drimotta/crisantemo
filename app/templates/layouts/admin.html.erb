@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title><%= page_title %> · Crisantemo admin</title>
+    <%= javascript_tag "theme/app" %>
+    <%= stylesheet_tag "app" %>
+  </head>
+  <body class="admin">
+    <a class="skip-link" href="#content">Skip to content</a>
+
+    <header class="px-6 py-4">
+      <% if current_user %>
+        <nav aria-label="Admin">
+          <ul class="admin-nav">
+            <li><a href="<%= request.env["SCRIPT_NAME"] %>/admin">Dashboard</a></li>
+            <li><a href="<%= request.env["SCRIPT_NAME"] %>/admin/posts">Posts</a></li>
+            <li><a href="<%= request.env["SCRIPT_NAME"] %>/admin/pages">Pages</a></li>
+            <li><a href="<%= request.env["SCRIPT_NAME"] %>/admin/tags">Tags</a></li>
+            <li><a href="<%= request.env["SCRIPT_NAME"] %>/admin/settings">Settings</a></li>
+            <li><a href="<%= request.env["SCRIPT_NAME"] %>/admin/users">Users</a></li>
+            <li><a href="<%= request.env["SCRIPT_NAME"] %>/">View site</a></li>
+          </ul>
+        </nav>
+        <p class="signed-in">
+          Signed in as <strong><%= current_user.display_name %></strong>
+        </p>
+        <form method="post" action="<%= request.env["SCRIPT_NAME"] %>/admin/sign-out">
+          <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+          <button type="submit">Sign out</button>
+        </form>
+      <% else %>
+        <p class="text-xl font-semibold">Crisantemo admin</p>
+      <% end %>
+    </header>
+
+    <main id="content" tabindex="-1" class="px-6 py-8">
+      <%= yield %>
+    </main>
+  </body>
+</html>

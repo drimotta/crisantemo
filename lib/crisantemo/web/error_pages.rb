@@ -30,8 +30,8 @@ module Crisantemo
       # @param app [#call] the next Rack app
       # @param fallback_html [String, nil] served when the error page can't
       #   be rendered; defaults to public/500.html
-      # @param logger [Logger]
-      def initialize(app, fallback_html: nil, logger: Logger.new($stderr))
+      # @param logger [Logger, nil] defaults to the app's logger
+      def initialize(app, fallback_html: nil, logger: nil)
         @app = app
         @fallback_html = fallback_html
         @logger = logger
@@ -49,7 +49,7 @@ module Crisantemo
         body.close if body.respond_to?(:close)
         render_error(env, status.to_i)
       rescue => error
-        @logger.error("#{error.class}: #{error.message}\n#{Array(error.backtrace).first(10).join("\n")}")
+        logger.error("#{error.class}: #{error.message}\n#{Array(error.backtrace).first(10).join("\n")}")
         render_error(env, 500)
       end
 
@@ -68,8 +68,14 @@ module Crisantemo
         _, headers, body = @app.call(env)
         [status, headers.reject { |key, _| key == MARKER }, body]
       rescue => error
-        @logger.error("error page failed: #{error.class}: #{error.message}")
+        logger.error("error page failed: #{error.class}: #{error.message}")
         [500, {"content-type" => "text/html; charset=utf-8"}, [fallback_html]]
+      end
+
+      def logger
+        @logger ||= Hanami.app["logger"]
+      rescue
+        @logger = Logger.new($stderr)
       end
 
       def fallback_html

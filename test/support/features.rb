@@ -58,6 +58,38 @@ class FeatureTest < Hanami::Minitest::FeatureTest
     assert_text "Dashboard"
   end
 
+  # Labels (data-label) of the reorderable items (admin/reorder.js), in
+  # the order the page shows them.
+  #
+  # @return [Array<String>]
+  def shown_order = all("[data-reorder-item]").map { _1["data-label"] }
+
+  # @param label [String] a reorderable item's data-label
+  # @return [Capybara::Node::Element]
+  def reorder_item(label) = find("[data-reorder-item][data-label='#{label}']")
+
+  # Drags an item by its handle onto the top edge of another, which puts
+  # it just above that one.
+  #
+  # @param label [String] the item to move
+  # @param target [String] the item it should end up above
+  # @return [void]
+  def drag_above(label, target)
+    # Small steps: reorder.js follows pointermove events, not a jump.
+    reorder_item(label).find("[data-drag-handle]").drag_to(reorder_item(target), x: 20, y: 2, offset: :top, steps: 8)
+  end
+
+  # Focuses an element and presses a key on it, as a keyboard user would.
+  #
+  # @param element [Capybara::Node::Element]
+  # @param key [Symbol] e.g. :enter, :space
+  # @param times [Integer]
+  # @return [void]
+  def press(element, key, times: 1)
+    page.execute_script("arguments[0].focus()", element)
+    times.times { page.driver.browser.keyboard.type(key) }
+  end
+
   # Resizes the browser viewport.
   def resize_to(width, height = 900)
     page.current_window.resize_to(width, height)

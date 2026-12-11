@@ -17,32 +17,24 @@ class LanguagesOrderFeatureTest < FeatureTest
 
   def languages = Hanami.app["repos.language_repo"].all
 
-  # Language names in the order the page shows them.
-  def shown_order = all("[data-reorder-item]").map { _1["data-label"] }
-
-  def row(name) = find("[data-reorder-item][data-label='#{name}']")
-
   test "reorders by drag and by keyboard, toggles languages, and saves" do
     assert_no_selector "input[type=number][name^=languages]", visible: true
     assert_equal %w[English Português Deutsch], shown_order
 
-    row("Deutsch").find("[data-drag-handle]").drag_to(row("English"), x: 20, y: 2, offset: :top, steps: 8)
+    drag_above("Deutsch", "English")
     assert_equal %w[Deutsch English Português], shown_order
     assert_selector "[role=status]", text: "Deutsch moved to position 1 of 3."
 
-    button = row("Português").find("button[data-move=up]")
-    page.execute_script("arguments[0].focus()", button)
-    page.driver.browser.keyboard.type(:enter)
+    press(reorder_item("Português").find("button[data-move=up]"), :enter)
     assert_equal %w[Deutsch Português English], shown_order
     assert_selector "[role=status]", text: "Português moved to position 2 of 3."
 
     # Deutsch on by keyboard (Space), Português off by click.
-    deutsch = row("Deutsch").find("input[role=switch]")
-    page.execute_script("arguments[0].focus()", deutsch)
-    page.driver.browser.keyboard.type(:space)
+    deutsch = reorder_item("Deutsch").find("input[role=switch]")
+    press(deutsch, :space)
     assert deutsch.checked?
-    row("Português").find("input[role=switch]").click
-    refute row("Português").find("input[role=switch]").checked?
+    reorder_item("Português").find("input[role=switch]").click
+    refute reorder_item("Português").find("input[role=switch]").checked?
 
     assert_accessible
     click_button "Save languages"

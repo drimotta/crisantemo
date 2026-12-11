@@ -86,32 +86,10 @@ class AdminSettingsTest < AdminRequestTest
                 "sidebar[links][position]" => "4", "sidebar[months][position]" => "5")
     admin_get "/admin/settings"
 
-    list = html.at_css("table[data-reorder]")
-    rows = list.css("[data-sidebar-row]")
-    assert_equal %w[search tags languages links months], rows.map { _1["data-sidebar-row"] }
     assert html.at_css("script[src*='admin/app']"), "the admin bundle loads"
-    status = html.at_css("#sidebar-order-status")
-    assert_equal "status", status["role"], "moves are announced in a live region"
-
-    rows.each_with_index do |row, index|
-      key = row["data-sidebar-row"]
-      # Without JavaScript the numbered positions still order the components.
-      position = row.at_css("input[type=number][name='sidebar[#{key}][position]']")
-      assert_equal (index + 1).to_s, position["value"]
-      assert html.at_css("label[for='#{position["id"]}']"), "position of #{key} is labelled"
-
-      # The script reveals the buttons; they start hidden so no-JS users never see dead controls.
-      %w[up down].each do |direction|
-        button = row.at_css("button[type=button][data-move=#{direction}]")
-        assert button&.key?("hidden"), "#{key} has a hidden Move #{direction} button"
-        assert_includes button.text, "Move #{key.capitalize} #{direction}"
-      end
-
-      switch = row.at_css("input[type=checkbox][role=switch][name='sidebar[#{key}][visible]']")
-      assert_includes switch["class"], "switch"
-      assert html.at_css("label[for='#{switch["id"]}']"), "switch for #{key} is labelled"
-      assert_equal key != "tags", switch.key?("checked")
-    end
+    keys = %w[search tags languages links months]
+    rows = assert_reorderable_list(keys.map(&:capitalize), positions: keys.map { "sidebar[#{_1}][position]" })
+    rows.zip(keys).each { |row, key| assert_switch(row, "sidebar[#{key}][visible]", checked: key != "tags") }
   end
 
   test "the sidebar order saved by the reordered position fields is kept" do
@@ -138,6 +116,29 @@ class AdminSettingsTest < AdminRequestTest
 
     get "https://example.org/hello/pt-br"
     assert_equal 404, last_response.status
+  end
+
+  test "the languages list is reorderable, with move buttons and enable switches" do
+    create_language("de", name: "Deutsch", enabled: false, position: 2)
+
+    admin_get "/admin/settings/languages"
+    codes = %w[en pt-br de]
+    rows = assert_reorderable_list(%w[English Português Deutsch], positions: codes.map { "languages[#{_1}][position]" })
+    rows.zip(codes).each do |row, code|
+      assert row.at_css("[data-drag-handle][hidden]")
+      # Only the default's switch is locked on.
+      assert_switch(row, "languages[#{code}][enabled]", checked: code != "de", disabled: code == "en")
+    end
+  end
+
+  test "the languages order saved by the reordered position fields is kept" do
+    admin_get "/admin/settings/languages"
+    # What the script submits after a drag: every position renumbered 1..n.
+    submit_form("form[action='/admin/settings/languages']",
+                "languages[pt-br][position]" => "1", "languages[en][position]" => "2")
+
+    assert_equal %w[pt-br en], languages.map(&:code)
+    assert languages.all?(&:enabled), "the locked default switch submits nothing, and stays enabled"
   end
 
   test "chooses the default language, which takes the bare URLs and stays enabled" do
@@ -191,7 +192,7 @@ class AdminSettingsTest < AdminRequestTest
 
     admin_get "/admin/settings/links/footer"
     submit_form("form[action='/admin/settings/links/footer']",
-                "links[0][page_id]" => page_id.to_s, "links[0][position]" => "2",
+                "links[0][kind]" => "page", "links[0][page_id]" => page_id.to_s, "links[0][position]" => "2",
                 "links[1][url]" => "https://bsky.app/profile/me", "links[1][labels][en]" => "Bluesky",
                 "links[1][labels][pt-br]" => "No Bluesky", "links[1][position]" => "1")
 
@@ -239,24 +240,55 @@ class AdminSettingsTest < AdminRequestTest
     ])
 
     admin_get "/admin/settings/links/footer"
-    list = html.at_css("[data-reorder]")
-    assert list, "saved links sit in a reorderable list"
-    status = html.at_css("##{list["data-reorder-status"]}")
-    assert_equal "status", status["role"], "moves are announced in a live region"
-    items = list.css("[data-reorder-item]")
-    assert_equal %w[About Bluesky], items.map { _1["data-label"] }
-
-    items.each_with_index do |item, index|
-      position = item.at_css("[data-position-field] input[type=number][name='links[#{index}][position]']")
-      assert_equal (index + 1).to_s, position["value"], "the numbers still order links without scripts"
-      %w[up down].each do |direction|
-        button = item.at_css("button[type=button][data-move=#{direction}]")
-        assert button&.key?("hidden"), "#{item["data-label"]} has a hidden Move #{direction} button"
-        assert_includes button.text, "Move #{item["data-label"]} #{direction}"
-      end
-    end
-    assert_empty list.css("fieldset.link-row-new"), "blank rows for new links are not reordered"
+    assert_reorderable_list(%w[About Bluesky], positions: ["links[0][position]", "links[1][position]"])
+    assert_empty html.css("[data-reorder] fieldset.link-row-new"), "blank rows for new links are not reordered"
     assert_equal 3, html.css("fieldset.link-row-new").size
+  end
+
+  test "lays out each link row as order and type, then destination, labels and a remove toggle" do
+    page_id = create_page(slug: "about", translations: {"en" => {title: "About"}})
+    Hanami.app["repos.link_repo"].replace(area: "footer", links: [
+      {page_id:}, {url: "https://bsky.app/profile/me", labels: {"en" => "Bluesky"}}
+    ])
+
+    admin_get "/admin/settings/links/footer"
+    saved = html.css("[data-reorder-item]")
+    assert_equal %w[page url], saved.map { _1.at_css(".link-row-meta select[name$='[kind]'] option[selected]")["value"] }
+    saved.each_with_index do |row, index|
+      meta = row.at_css(".link-row-meta")
+      assert meta.at_css("[data-drag-handle]") && meta.at_css("button[data-move=up]"), "reorder controls come first"
+      target = row.at_css(".link-row-target")
+      assert target.at_css("[data-kind-field=page] select[name='links[#{index}][page_id]']")
+      assert target.at_css("[data-kind-field=url] input[name='links[#{index}][url]']")
+      assert target.at_css("[data-kind-field=url] input[name='links[#{index}][labels][pt-br]']")
+      remove = target.at_css("label.remove-link")
+      assert remove.at_css("input[type=checkbox][name='links[#{index}][remove]']"), "the trash icon is the remove checkbox"
+      assert remove.at_css("svg.icon")
+      assert_includes remove.at_css(".sr-only").text, "Remove"
+    end
+
+    blank = html.css("fieldset.link-row-new")
+    assert blank.all? { _1.at_css(".link-row-meta select[name$='[kind]'] option[selected][value=url]") }
+    assert_empty blank.flat_map { _1.css("[data-drag-handle], label.remove-link").to_a }
+  end
+
+  test "saves each link by its type, ignoring the other destination" do
+    page_id = create_page(slug: "about", translations: {"en" => {title: "About"}})
+
+    admin_get "/admin/settings/links/footer"
+    submit_form("form[action='/admin/settings/links/footer']",
+                "links[0][kind]" => "url", "links[0][page_id]" => page_id.to_s,
+                "links[0][url]" => "https://bsky.app/profile/me", "links[0][labels][en]" => "Bluesky",
+                "links[1][kind]" => "page", "links[1][page_id]" => page_id.to_s,
+                "links[1][url]" => "https://ignored.example/")
+    assert_equal 302, last_response.status
+    stored = Hanami.app["repos.link_repo"].editable("footer")
+    assert_equal [[nil, "https://bsky.app/profile/me"], [page_id, nil]], stored.map { [_1.page_id, _1.url] }
+
+    admin_get "/admin/settings/links/footer"
+    submit_form("form[action='/admin/settings/links/footer']",
+                "links[1][page_id]" => "", "links[1][url]" => "https://bsky.app/profile/me")
+    assert_equal 422, last_response.status, "a page link needs a page, even with a URL left over"
   end
 
   test "rejects unsafe link URLs" do

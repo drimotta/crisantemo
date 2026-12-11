@@ -594,6 +594,13 @@
     background-position: right center;
   }
 
+  /* Locked (e.g. the default language, always enabled): dimmed so it
+     reads as fixed. WCAG exempts disabled controls from contrast. */
+  .admin input[type="checkbox"].switch:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
   .admin input[type="checkbox"].switch:focus {
     outline: none;
   }
@@ -646,6 +653,147 @@
   .admin legend {
     font-weight: 650;
     padding-inline: 0.35rem;
+  }
+
+  /* Links editor rows (admin/links/_row): one line per link, order controls
+     and type in the first third, destination, labels and remove in the
+     other two. Controls align on their inputs' bottom edge, under their
+     labels. Narrow screens stack the two parts. */
+  .admin fieldset.link-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 1rem;
+    align-items: end;
+    padding: 0.75rem 1rem;
+    margin-block: 0 0.75rem;
+  }
+
+  .admin .link-row-meta,
+  .admin .link-row-target,
+  .admin .link-labels {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+
+  .admin .link-row .field {
+    margin: 0;
+    min-width: 0;
+  }
+
+  .admin .link-row .field input,
+  .admin .link-row .field select {
+    width: 100%;
+  }
+
+  /* Small one-line captions, so every row's inputs line up; a caption too
+     long for its column is cut with an ellipsis (the label stays whole
+     for assistive tech). */
+  .admin .link-row .field label {
+    overflow: hidden;
+    color: var(--a-muted);
+    font-size: 0.8rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .admin .link-row .reorder-controls {
+    margin: 0;
+    flex: none;
+    /* Sits level with the inputs, which carry a label above them. */
+    padding-block-end: 0.3rem;
+  }
+
+  .admin .link-kind {
+    flex: 1 1 0;
+  }
+
+  .admin .link-row .position-field {
+    flex: 0 1 5.5rem;
+  }
+
+  .admin .link-destination {
+    flex: 2 1 0;
+    min-width: 0;
+  }
+
+  .admin .link-labels {
+    flex: 2 1 0;
+    gap: 0.4rem;
+  }
+
+  .admin .link-labels > .field {
+    flex: 1 1 0;
+  }
+
+  /* The type shows one destination; the other is still submitted and
+     ignored on save. A page link takes the page's title, so it has no
+     labels either. */
+  .admin .link-row:has([name$="[kind]"] option[value="page"]:checked) [data-kind-field="url"],
+  .admin .link-row:has([name$="[kind]"] option[value="url"]:checked) [data-kind-field="page"] {
+    display: none;
+  }
+
+  /* Trash icon: the label of a visually hidden but focusable checkbox. */
+  .admin .remove-link,
+  .admin .remove-link-spacer {
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .admin .remove-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--a-border);
+    border-radius: 0.5rem;
+    color: var(--a-muted);
+    cursor: pointer;
+  }
+
+  .admin .remove-link input[type="checkbox"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .admin .remove-link:hover {
+    color: var(--a-danger);
+    background: var(--a-hover);
+  }
+
+  .admin .remove-link:has(:focus-visible) {
+    outline: 3px solid var(--a-primary);
+    outline-offset: 2px;
+  }
+
+  .admin .remove-link:has(:checked) {
+    color: var(--a-on-primary);
+    background: var(--a-danger);
+    border-color: var(--a-danger);
+  }
+
+  /* A link marked for removal is dimmed until the form is saved. */
+  .admin .link-row:has(.remove-link :checked) > :not(legend) > :not(.remove-link) {
+    opacity: 0.45;
+  }
+
+  @media (max-width: 719.98px) {
+    .admin fieldset.link-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin .link-row-target {
+      flex-wrap: wrap;
+    }
   }
 
   .hint {

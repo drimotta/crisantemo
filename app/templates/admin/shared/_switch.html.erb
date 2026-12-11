@@ -1,0 +1,11 @@
+<%# An on/off toggle: a real checkbox with role="switch", drawn by
+    admin.css (.switch), so it works by click, by Space and without
+    scripts. Like any checkbox, it submits "1" only when on.
+    Locals: id, name, label (for assistive tech, e.g. "Show Search"),
+    checked; optionally disabled (default false; a disabled switch
+    submits nothing, so its action must treat it as fixed). %>
+<%# Not `disabled = defined?(disabled) ...`: the assignment would shadow the local. %>
+<% locked = defined?(disabled) && disabled %>
+<label class="sr-only" for="<%= id %>"><%= label %></label>
+<input id="<%= id %>" class="switch" type="checkbox" role="switch" name="<%= name %>" value="1"
+       <%= "checked" if checked %> <%= "disabled" if locked %>>

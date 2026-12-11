@@ -1,0 +1,9 @@
+<%# Move up / Move down buttons of a reorderable item (admin/reorder.js),
+    revealed by the script so users without it never see dead controls.
+    Dragging is never the only way to reorder (WCAG 2.5.7).
+    Local: name (the item's name, e.g. "Search", in "Move Search up"). %>
+<% [["up", "↑"], ["down", "↓"]].each do |direction, arrow| %>
+  <button type="button" class="button-ghost move-button" data-move="<%= direction %>" hidden>
+    <span aria-hidden="true"><%= arrow %></span><span class="sr-only">Move <%= name %> <%= direction %></span>
+  </button>
+<% end %>

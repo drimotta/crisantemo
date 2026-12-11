@@ -4,8 +4,8 @@
 <form method="post" action="<%= request.env["SCRIPT_NAME"] %>/admin/settings/links/<%= area %>" class="admin-form" novalidate>
   <input type="hidden" name="_csrf" value="<%= csrf_token %>">
   <%= render "admin/shared/error_summary", errors: %>
-  <p class="hint">Each link points to a static page or to an external http(s) URL with a label per language.
-     Fill in a new link to add it; new links without a position go last.</p>
+  <p class="hint">Each link points to a static page, shown with its title, or to an external http(s) URL
+     with a label per language. Fill in a new link to add it; new links without a position go last.</p>
 
   <%# Saved links and blank rows for new ones are numbered apart; a new row
       has no position (it goes last) and nothing to remove, so it never
@@ -26,29 +26,11 @@
       <% saved.each_with_index do |row, index| %>
         <% name = row_names[index] || "Link #{index + 1}" %>
         <fieldset class="link-row" data-reorder-item data-label="<%= name %>">
-          <legend>Link <span data-reorder-number><%= index + 1 %></span></legend>
-          <p class="reorder-controls">
-            <%# Hidden from assistive tech: the move buttons are the accessible way to reorder. %>
-            <span class="drag-handle" data-drag-handle hidden aria-hidden="true">⠿</span>
-            <% [["up", "↑"], ["down", "↓"]].each do |direction, arrow| %>
-              <button type="button" class="button-ghost move-button" data-move="<%= direction %>" hidden>
-                <span aria-hidden="true"><%= arrow %></span><span class="sr-only">Move <%= name %> <%= direction %></span>
-              </button>
-            <% end %>
-          </p>
-          <%= render "admin/links/fields", row:, index:, pages:, languages: %>
-          <div data-position-field>
-            <%= render "admin/shared/field", name: "links[#{index}][position]", label: "Position", type: "number",
-                       value: (index + 1).to_s, errors: {} %>
-          </div>
-          <p>
-            <input type="checkbox" id="link-<%= index %>-remove" name="links[<%= index %>][remove]" value="1">
-            <label for="link-<%= index %>-remove">Remove this link</label>
-          </p>
+          <%= render "admin/links/row", row:, index:, number: index + 1, name:, saved: true, pages:, languages: %>
         </fieldset>
       <% end %>
     </div>
-    <p id="links-order-status" class="sr-only" role="status" aria-live="polite"></p>
+    <%= render "admin/shared/reorder_status", id: "links-order-status" %>
   <% end %>
 
   <% unless blank.empty? %>
@@ -56,10 +38,8 @@
     <% blank.each_with_index do |row, offset| %>
       <% index = saved.size + offset %>
       <fieldset class="link-row link-row-new">
-        <legend>New link <%= offset + 1 %></legend>
-        <%= render "admin/links/fields", row:, index:, pages:, languages: %>
-        <%= render "admin/shared/field", name: "links[#{index}][position]", label: "Position", type: "number",
-                   value: "", errors: {} %>
+        <%= render "admin/links/row", row:, index:, number: offset + 1, name: "new link #{offset + 1}", saved: false,
+                   pages:, languages: %>
       </fieldset>
     <% end %>
   <% end %>

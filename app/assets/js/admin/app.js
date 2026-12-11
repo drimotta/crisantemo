@@ -3,5 +3,7 @@
 // JavaScript. It is a separate bundle from the public site's app.js so
 // readers never download admin code.
 import { setUpReorder } from "./reorder.js";
+import { setUpTagPickers } from "./tag_picker.js";
 
 setUpReorder();
+setUpTagPickers();

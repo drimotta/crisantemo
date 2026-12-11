@@ -5,8 +5,9 @@ en:
     title: "Crisantemo"
   posts:
     edited_on: "Edited on %{date}"
-    fallback_notice: "This post is not available in %{language}. Showing the English version."
     tags: "Tags"
+  content:
+    fallback_notice: "Not available in %{language}. Showing the English version."
   pagination:
     label: "Pages"
     next: "Older posts"

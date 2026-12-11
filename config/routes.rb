@@ -12,7 +12,8 @@ module Crisantemo
     get "/archive/:year/:month", to: "archives.month"
     get "/tags/:slug", to: "tags.show"
 
-    # Must stay last: a single segment that matched no other route is a slug.
-    get "/:slug", to: "posts.show", as: :post
+    # Must stay last: a single segment that matched no other route is the
+    # slug of a post or a static page.
+    get "/:slug", to: "slugs.show"
   end
 end

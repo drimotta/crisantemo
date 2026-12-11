@@ -17,7 +17,8 @@ CREATE TABLE `slugs`(
   `id` integer NOT NULL PRIMARY KEY AUTOINCREMENT,
   `slug` varchar(255) NOT NULL UNIQUE,
   `post_id` integer REFERENCES `posts` ON DELETE CASCADE,
-  `current` boolean DEFAULT(1) NOT NULL
+  `current` boolean DEFAULT(1) NOT NULL,
+  `page_id` integer REFERENCES `pages` ON DELETE CASCADE
 );
 CREATE INDEX `slugs_post_id_current_index` ON `slugs`(`post_id`, `current`);
 CREATE TABLE `post_translations`(
@@ -53,8 +54,26 @@ CREATE TABLE `post_tags`(
   `tag_id` integer NOT NULL REFERENCES `tags` ON DELETE CASCADE,
   PRIMARY KEY(`post_id`, `tag_id`)
 );
+CREATE TABLE `pages`(
+  `id` integer NOT NULL PRIMARY KEY AUTOINCREMENT,
+  `deleted_at` timestamp,
+  `created_at` timestamp NOT NULL,
+  `updated_at` timestamp NOT NULL
+);
+CREATE TABLE `page_translations`(
+  `id` integer NOT NULL PRIMARY KEY AUTOINCREMENT,
+  `page_id` integer NOT NULL REFERENCES `pages` ON DELETE CASCADE,
+  `language_code` varchar(255) NOT NULL REFERENCES `languages`(`code`),
+  `title` varchar(255) NOT NULL,
+  `lead` text,
+  `body` text DEFAULT('') NOT NULL,
+  `updated_at` timestamp NOT NULL,
+  UNIQUE(`page_id`, `language_code`)
+);
+CREATE INDEX `slugs_page_id_current_index` ON `slugs`(`page_id`, `current`);
 INSERT INTO schema_migrations (filename) VALUES
 ('20261210212708_create_languages.rb'),
 ('20261210212800_create_posts_and_slugs.rb'),
 ('20261210212900_create_post_translations_and_versions.rb'),
-('20261210213000_create_tags.rb');
+('20261210213000_create_tags.rb'),
+('20261210230000_create_pages.rb');

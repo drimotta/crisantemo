@@ -3,8 +3,9 @@ pt-br:
     title: "Crisantemo"
   posts:
     edited_on: "Editado em %{date}"
-    fallback_notice: "Este post não está disponível em %{language}. Exibindo a versão em inglês."
     tags: "Tags"
+  content:
+    fallback_notice: "Não disponível em %{language}. Exibindo a versão em inglês."
   pagination:
     label: "Páginas"
     next: "Posts anteriores"

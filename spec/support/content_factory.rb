@@ -40,6 +40,26 @@ module ContentFactory
     post_id
   end
 
+  # Creates a static page with translations and a current slug.
+  #
+  # @param translations [Hash{String => Hash}] language code => :title, :lead, :body
+  # @return [Integer] the page id
+  def create_page(slug:, deleted_at: nil, translations: {"en" => {}})
+    now = Time.now.utc
+    page_id = relation(:pages).insert(deleted_at:, created_at: now, updated_at: now)
+    relation(:slugs).insert(slug:, page_id:, current: true)
+
+    translations.each do |code, attrs|
+      create_language(code)
+      relation(:page_translations).insert(
+        page_id:, language_code: code,
+        title: attrs.fetch(:title, "Page #{code}"), lead: attrs[:lead],
+        body: attrs.fetch(:body, "Page body #{code}."), updated_at: now
+      )
+    end
+    page_id
+  end
+
   private
 
   def relation(name) = Hanami.app["relations.#{name}"]

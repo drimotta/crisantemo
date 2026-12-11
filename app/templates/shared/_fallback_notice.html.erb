@@ -1,0 +1,4 @@
+<%# Shown when the requested translation is missing. Local: requested_language_name. %>
+<% if requested_language_name %>
+  <p class="notice" role="note"><%= t("content.fallback_notice", language: requested_language_name) %></p>
+<% end %>

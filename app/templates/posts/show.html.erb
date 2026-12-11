@@ -1,6 +1,4 @@
-<% if requested_language_name %>
-  <p class="notice" role="note"><%= t("posts.fallback_notice", language: requested_language_name) %></p>
-<% end %>
+<%= render "shared/fallback_notice", requested_language_name: %>
 
 <article lang="<%= post.language %>">
   <header>

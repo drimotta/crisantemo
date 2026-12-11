@@ -7,28 +7,37 @@
   <p class="hint">The default language takes the URLs without a language suffix; new posts and pages start in
     it, and missing translations fall back to it. It is always enabled. Disabled languages' URLs answer
     “not found”.</p>
-  <table>
+  <%# Progressive enhancement (admin/reorder.js), as for the sidebar
+      components: without scripts the numbered positions order the
+      languages; with scripts they are hidden but still submitted, kept
+      1..n, and the drag handles and Move up / Move down buttons appear. %>
+  <p class="hint" id="languages-order-hint"
+     data-enhanced-hint="Drag a language by its handle, or use its Move up and Move down buttons, to reorder.">
+    Lower positions come first.
+  </p>
+  <table aria-describedby="languages-order-hint"
+         data-reorder data-reorder-status="languages-order-status" data-reorder-hint="languages-order-hint">
     <caption class="sr-only">Languages</caption>
     <thead>
-      <tr><th scope="col">Language</th><th scope="col">Code</th><th scope="col">Position</th>
+      <tr><th scope="col">Language</th><th scope="col">Code</th><th scope="col">Order</th>
         <th scope="col">Enabled</th><th scope="col">Default</th></tr>
     </thead>
     <tbody>
-      <% languages.each do |lang| %>
-        <tr>
-          <th scope="row"><%= lang.name %></th>
+      <% languages.each_with_index do |lang, index| %>
+        <tr data-reorder-item data-label="<%= lang.name %>">
+          <th scope="row"><%= render "admin/shared/drag_handle" %> <%= lang.name %></th>
           <td><%= lang.code %></td>
           <td>
-            <label class="sr-only" for="lang-<%= lang.code %>-position">Position of <%= lang.name %></label>
-            <input id="lang-<%= lang.code %>-position" type="number" min="0" name="languages[<%= lang.code %>][position]" value="<%= lang.position %>">
+            <%= render "admin/shared/position_field", id: "lang-#{lang.code}-position",
+                       name: "languages[#{lang.code}][position]", value: index + 1, label: "Position of #{lang.name}" %>
+            <%= render "admin/shared/move_buttons", name: lang.name %>
           </td>
           <td>
-            <% if lang.default %>
-              always
-            <% else %>
-              <label class="sr-only" for="lang-<%= lang.code %>-enabled">Enable <%= lang.name %></label>
-              <input id="lang-<%= lang.code %>-enabled" type="checkbox" name="languages[<%= lang.code %>][enabled]" value="1" <%= "checked" if lang.enabled %>>
-            <% end %>
+            <%# The default is always enabled: its switch is locked on, submits
+                nothing, and the Update action keeps it enabled. %>
+            <%= render "admin/shared/switch", id: "lang-#{lang.code}-enabled", name: "languages[#{lang.code}][enabled]",
+                       label: lang.default ? "#{lang.name} is the default, always enabled" : "Enable #{lang.name}",
+                       checked: lang.enabled || lang.default, disabled: lang.default %>
           </td>
           <td>
             <label class="sr-only" for="lang-<%= lang.code %>-default">Make <%= lang.name %> the default</label>
@@ -38,6 +47,7 @@
       <% end %>
     </tbody>
   </table>
+  <%= render "admin/shared/reorder_status", id: "languages-order-status" %>
   <p><button type="submit">Save languages</button></p>
 </form>
 

@@ -78,6 +78,53 @@ class AdminSettingsTest < AdminRequestTest
                  site.sidebar_components.map { [_1.key, _1.visible] }
   end
 
+  test "the sidebar selector lists components in order, with move buttons and switches" do
+    admin_get "/admin/settings"
+    submit_form("form[action='/admin/settings']",
+                "sidebar[search][position]" => "1", "sidebar[tags][position]" => "2",
+                "sidebar[tags][visible]" => nil, "sidebar[languages][position]" => "3",
+                "sidebar[links][position]" => "4", "sidebar[months][position]" => "5")
+    admin_get "/admin/settings"
+
+    list = html.at_css("[data-sidebar-order]")
+    rows = list.css("[data-sidebar-row]")
+    assert_equal %w[search tags languages links months], rows.map { _1["data-sidebar-row"] }
+    assert html.at_css("script[src*='admin/app']"), "the admin bundle loads"
+    status = html.at_css("#sidebar-order-status")
+    assert_equal "status", status["role"], "moves are announced in a live region"
+
+    rows.each_with_index do |row, index|
+      key = row["data-sidebar-row"]
+      # Without JavaScript the numbered positions still order the components.
+      position = row.at_css("input[type=number][name='sidebar[#{key}][position]']")
+      assert_equal (index + 1).to_s, position["value"]
+      assert html.at_css("label[for='#{position["id"]}']"), "position of #{key} is labelled"
+
+      # The script reveals the buttons; they start hidden so no-JS users never see dead controls.
+      %w[up down].each do |direction|
+        button = row.at_css("button[type=button][data-move=#{direction}]")
+        assert button&.key?("hidden"), "#{key} has a hidden Move #{direction} button"
+        assert_includes button.text, "Move #{key.capitalize} #{direction}"
+      end
+
+      switch = row.at_css("input[type=checkbox][role=switch][name='sidebar[#{key}][visible]']")
+      assert_includes switch["class"], "switch"
+      assert html.at_css("label[for='#{switch["id"]}']"), "switch for #{key} is labelled"
+      assert_equal key != "tags", switch.key?("checked")
+    end
+  end
+
+  test "the sidebar order saved by the reordered position fields is kept" do
+    admin_get "/admin/settings"
+    # What the script submits after a drag: every position renumbered 1..n.
+    submit_form("form[action='/admin/settings']",
+                "sidebar[months][position]" => "1", "sidebar[languages][position]" => "2",
+                "sidebar[links][position]" => "3", "sidebar[search][position]" => "4",
+                "sidebar[tags][position]" => "5")
+
+    assert_equal %w[months languages links search tags], site.sidebar_components.map(&:key)
+  end
+
   test "enables, disables and orders languages; the default (English) stays enabled" do
     create_language("de", name: "Deutsch", enabled: false, position: 2)
 

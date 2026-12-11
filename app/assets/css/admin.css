@@ -565,6 +565,69 @@
     margin-inline-end: 0.35rem;
   }
 
+  /* Toggle switch: a real checkbox (role="switch") drawn as a rounded
+     track with a sliding knob, blue when on, after Material Tailwind's
+     switch. The knob is a radial-gradient background, not a pseudo-element
+     (::before on inputs is not dependable across browsers), and slides by
+     background-position. The off track uses --a-muted so the control keeps
+     3:1 non-text contrast (WCAG 1.4.11) in both themes. */
+  .admin input[type="checkbox"].switch {
+    appearance: none;
+    flex: none;
+    width: 2.5rem;
+    height: 1.4rem;
+    margin: 0;
+    border: 0;
+    border-radius: 999px;
+    background-color: var(--a-muted);
+    background-image: radial-gradient(circle closest-side, var(--a-surface) 85%, transparent 92%);
+    background-size: 1.4rem 1.4rem;
+    background-position: left center;
+    background-repeat: no-repeat;
+    cursor: pointer;
+    transition: background-color 0.15s ease, background-position 0.15s ease;
+  }
+
+  .admin input[type="checkbox"].switch:checked {
+    background-color: var(--a-primary);
+    background-image: radial-gradient(circle closest-side, var(--a-on-primary) 85%, transparent 92%);
+    background-position: right center;
+  }
+
+  .admin input[type="checkbox"].switch:focus {
+    outline: none;
+  }
+
+  .admin input[type="checkbox"].switch:focus-visible {
+    outline: 3px solid var(--a-primary);
+    outline-offset: 2px;
+  }
+
+  /* Reorderable sidebar components (admin/sidebar_order.js). */
+  .sidebar-order .drag-handle {
+    display: inline-block;
+    margin-inline-end: 0.5rem;
+    color: var(--a-muted);
+    cursor: grab;
+    /* Pointer Events drive the drag; stop touch from scrolling instead. */
+    touch-action: none;
+    user-select: none;
+  }
+
+  .sidebar-order .move-button {
+    padding: 0.2rem 0.55rem;
+    line-height: 1.2;
+  }
+
+  .sidebar-order .move-button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .sidebar-order tr.is-dragging > * {
+    background: var(--a-info-bg);
+  }
+
   .admin fieldset {
     border: 1px solid var(--a-border);
     border-radius: 0.6rem;

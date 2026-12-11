@@ -1,0 +1,42 @@
+# Runs on every push and pull request: dependency audit, then the full
+# test suite (unit, request and headless Chrome browser tests).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      HANAMI_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Audit Ruby dependencies for known vulnerabilities
+        run: bundle exec bundle-audit check --update
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Build assets
+        run: bundle exec hanami assets compile
+
+      - name: Prepare the test database
+        run: bundle exec hanami db prepare
+
+      - name: Run the tests
+        run: bundle exec rake test

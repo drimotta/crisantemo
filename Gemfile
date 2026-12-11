@@ -37,6 +37,9 @@ end
 
 group :development, :test do
   gem "dotenv"
+
+  # Fails CI on gems with known vulnerabilities.
+  gem "bundler-audit", require: false
 end
 
 group :cli, :development do

@@ -1,8 +1,7 @@
 de:
   layout:
     skip_to_content: "Zum Inhalt springen"
-    theme: "Farbschema"
-    toggle_theme: "Zwischen hellem und dunklem Modus wechseln"
+    dark_mode: "Dunkler Modus"
     toggle_sidebar: "Seitenleiste ein- oder ausblenden"
     sidebar: "Seitenleiste"
     footer_links: "Links in der Fußzeile"

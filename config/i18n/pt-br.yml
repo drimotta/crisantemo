@@ -1,8 +1,7 @@
 pt-br:
   layout:
     skip_to_content: "Pular para o conteúdo"
-    theme: "Tema"
-    toggle_theme: "Alternar entre modo claro e escuro"
+    dark_mode: "Modo escuro"
     toggle_sidebar: "Mostrar ou ocultar a barra lateral"
     sidebar: "Barra lateral"
     footer_links: "Links do rodapé"

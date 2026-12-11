@@ -23,8 +23,8 @@
     <div class="mx-auto max-w-[1920px] min-[960px]:grid min-[960px]:grid-cols-[minmax(0,1fr)_320px]">
       <header class="px-6 pt-8 min-[960px]:col-span-2">
         <a class="site-title text-2xl font-semibold" href="<%= localized_path("/") %>"><%= site.title(language) %></a>
-        <button type="button" data-theme-toggle hidden
-                aria-label="<%= t("layout.toggle_theme") %>"><%= t("layout.theme") %></button>
+        <%# A toggle button: its visible text is its name, aria-pressed its state. %>
+        <button type="button" data-theme-toggle aria-pressed="false" hidden><%= t("layout.dark_mode") %></button>
       </header>
 
       <main id="content" tabindex="-1" class="px-6 py-8">

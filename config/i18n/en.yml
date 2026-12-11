@@ -3,8 +3,7 @@
 en:
   layout:
     skip_to_content: "Skip to content"
-    theme: "Theme"
-    toggle_theme: "Switch between light and dark mode"
+    dark_mode: "Dark mode"
     toggle_sidebar: "Show or hide the sidebar"
     sidebar: "Sidebar"
     footer_links: "Footer links"

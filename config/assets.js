@@ -1,17 +1,15 @@
 import * as assets from "hanami-assets";
+import tailwindPlugin from "esbuild-plugin-tailwindcss";
 
-// Assets are managed by esbuild (https://esbuild.github.io), and can be
-// customized below.
+// Assets are managed by esbuild (https://esbuild.github.io).
 //
-// Learn more at https://hanakai.org/learn/hanami/assets/customization/.
+// Tailwind CSS runs as an esbuild plugin: `@import "tailwindcss"` in
+// app/assets/css/app.css is expanded at build time, scanning the templates
+// for the classes they use.
 
 await assets.run({
   esbuildOptionsFn: (args, esbuildOptions) => {
-    // Customize your `esbuildOptions` here.
-    //
-    // Use the `args.watch` boolean as a condition to apply diffierent options
-    // when running `hanami assets watch` vs `hanami assets compile`.
-
+    esbuildOptions.plugins = [...(esbuildOptions.plugins || []), tailwindPlugin()];
     return esbuildOptions;
   },
 });

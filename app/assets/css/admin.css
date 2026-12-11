@@ -614,6 +614,13 @@
     user-select: none;
   }
 
+  .admin .reorder-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-block: 0 0.5rem;
+  }
+
   .admin .move-button {
     padding: 0.2rem 0.55rem;
     line-height: 1.2;

@@ -140,6 +140,47 @@ class AdminSettingsTest < AdminRequestTest
     assert_equal 404, last_response.status
   end
 
+  test "the languages list is reorderable, with move buttons and enable switches" do
+    create_language("de", name: "Deutsch", enabled: false, position: 2)
+
+    admin_get "/admin/settings/languages"
+    list = html.at_css("table[data-reorder]")
+    assert list, "languages sit in a reorderable list"
+    status = html.at_css("##{list["data-reorder-status"]}")
+    assert_equal "status", status["role"], "moves are announced in a live region"
+    rows = list.css("[data-reorder-item]")
+    assert_equal %w[English Português Deutsch], rows.map { _1["data-label"] }
+
+    rows.zip(%w[en pt-br de]).each_with_index do |(row, code), index|
+      name = row["data-label"]
+      # Without JavaScript the numbered positions still order the languages.
+      position = row.at_css("[data-position-field] input[type=number][name='languages[#{code}][position]']")
+      assert_equal (index + 1).to_s, position["value"]
+      assert html.at_css("label[for='#{position["id"]}']"), "position of #{name} is labelled"
+      assert row.at_css("[data-drag-handle][hidden]")
+      %w[up down].each do |direction|
+        button = row.at_css("button[type=button][data-move=#{direction}]")
+        assert button&.key?("hidden"), "#{name} has a hidden Move #{direction} button"
+        assert_includes button.text, "Move #{name} #{direction}"
+      end
+
+      switch = row.at_css("input[type=checkbox][role=switch].switch[name='languages[#{code}][enabled]']")
+      assert html.at_css("label[for='#{switch["id"]}']"), "switch for #{name} is labelled"
+      assert_equal code != "de", switch.key?("checked")
+      assert_equal code == "en", switch.key?("disabled"), "only the default's switch is locked on"
+    end
+  end
+
+  test "the languages order saved by the reordered position fields is kept" do
+    admin_get "/admin/settings/languages"
+    # What the script submits after a drag: every position renumbered 1..n.
+    submit_form("form[action='/admin/settings/languages']",
+                "languages[pt-br][position]" => "1", "languages[en][position]" => "2")
+
+    assert_equal %w[pt-br en], languages.map(&:code)
+    assert languages.all?(&:enabled), "the locked default switch submits nothing, and stays enabled"
+  end
+
   test "chooses the default language, which takes the bare URLs and stays enabled" do
     create_post(slug: "hello", translations: {"en" => {title: "Hello"}, "pt-br" => {title: "Olá"}})
 

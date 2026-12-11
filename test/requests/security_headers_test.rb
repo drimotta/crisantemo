@@ -44,4 +44,12 @@ class SecurityHeadersTest < RequestTest
     get "/"
     assert_equal "'self' https://img.example https://cdn.example https://icons.example", csp["img-src"]
   end
+
+  test "admin pages may also show images the admin picks, from blob: URLs, for previews" do
+    get "/admin/sign-in"
+    assert_equal "'self' blob:", csp["img-src"]
+
+    get "/"
+    refute_includes csp["img-src"], "blob:", "public pages don't need them"
+  end
 end

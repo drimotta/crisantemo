@@ -11,7 +11,8 @@ module Crisantemo
     # site (no inline code, no eval) and images only from this site plus the
     # image hosts allowed in the settings (and the favicon's host). It
     # replaces Hanami's default policy, which allows inline styles and
-    # images from anywhere.
+    # images from anywhere. Admin pages also allow blob: images: the post
+    # editor previews a picked file from a blob: URL (admin/image_picker.js).
     class SecurityHeaders
       STATIC = {
         "strict-transport-security" => "max-age=63072000; includeSubDomains",
@@ -33,7 +34,7 @@ module Crisantemo
       def call(env)
         status, headers, body = @app.call(env)
         headers = headers.merge(STATIC)
-        headers["content-security-policy"] = policy
+        headers["content-security-policy"] = policy(admin: admin_path?(env))
         [status, headers, body]
       end
 
@@ -48,8 +49,13 @@ module Crisantemo
 
       private
 
-      def policy
-        images = ["'self'", *safe_hosts.map { "https://#{_1}" }].join(" ")
+      # @param env [Hash] the Rack env
+      # @return [Boolean] whether the request is for the admin area
+      def admin_path?(env) = env["PATH_INFO"].to_s.match?(%r{\A/admin(/|\z)})
+
+      # @param admin [Boolean] add blob: images, for the post editor's preview
+      def policy(admin: false)
+        images = ["'self'", *("blob:" if admin), *safe_hosts.map { "https://#{_1}" }].join(" ")
         [
           "default-src 'none'",
           "script-src 'self'",

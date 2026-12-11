@@ -49,10 +49,11 @@ class PostRepoFindTest < DBTest
     %w[missing draft deleted scheduled].each { assert_nil find(_1), _1 }
   end
 
-  test "returns nil when neither the language nor English is published" do
+  test "shows the original translation when neither the language nor the default is published" do
     create_post(slug: "p", translations: {"pt-br" => {}})
 
-    assert_nil find("p", language: "de")
+    post = find("p", language: "de")
+    assert_equal ["pt-br", true], [post.language, post.fallback?]
   end
 
   test "points an old slug to the current one" do

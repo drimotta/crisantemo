@@ -28,6 +28,14 @@ class TagEditorTest < DBTest
     assert editor.create(slug: "web", names: {"en" => ""}).failure?
   end
 
+  test "the name in the default language is the required one, and the one others fall back to" do
+    make_default_language("pt-br")
+
+    assert editor.create(slug: "web", names: {"en" => "Web", "pt-br" => ""}).failure?
+    assert editor.create(slug: "ruby", names: {"pt-br" => "Rubi"}).success?
+    assert_equal "Rubi", post_repo.find_tag(slug: "ruby", language: "en").name
+  end
+
   test "renames a tag in any language, removing blank names" do
     id = editor.create(slug: "ruby", names: {"en" => "Ruby", "pt-br" => "Rubi"}).value!
 

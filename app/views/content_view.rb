@@ -5,7 +5,8 @@ module Crisantemo
   module Views
     # Base for views that show one translated document (a post or a static
     # page) exposed as `document`. Handles the rendered body, the title,
-    # and the English fallback: notice text and English canonical URL.
+    # and the language fallback (Content::LanguageFallback): notice text and
+    # a canonical URL in the language shown.
     class ContentView < Crisantemo::View
       include Deps["content.markdown", "content.excerpt", "repos.language_repo"]
 
@@ -27,7 +28,7 @@ module Crisantemo
       end
 
       # The language actually shown is the canonical one: a fallback page
-      # points search engines to the English original.
+      # points search engines to the translation actually shown.
       expose :canonical_language, layout: true do |document|
         document.language
       end

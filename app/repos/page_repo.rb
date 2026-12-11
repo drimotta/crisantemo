@@ -5,12 +5,11 @@ module Crisantemo
     # Read-side queries for static pages. A page is public unless it is
     # soft-deleted; it has no draft state and no versions.
     class PageRepo < Crisantemo::DB::Repo
-      # Language shown when a page has no translation in the requested one.
-      FALLBACK_LANGUAGE = "en"
+      include Deps["repos.language_repo"]
 
       # A page as shown to readers. `language` is the language of the content
-      # shown; `fallback?` is true when that is English instead of the
-      # requested language. `languages` lists every translation, for
+      # shown; `fallback?` is true when that differs from the requested
+      # language (see Content::LanguageFallback). `languages` lists every translation, for
       # hreflang alternates.
       PublicPage = Data.define(:id, :slug, :language, :fallback, :title, :lead, :body,
                                :updated_at, :languages) do
@@ -32,8 +31,7 @@ module Crisantemo
       # @return [PublicPage, nil]
       def find_public(slug:, language:)
         rows = public_translations.where(Sequel[:slugs][:slug] => slug).all
-        row = rows.find { _1[:language_code] == language } ||
-              rows.find { _1[:language_code] == FALLBACK_LANGUAGE }
+        row = Content::LanguageFallback.pick(rows, requested: language, default: language_repo.default_code)
         return unless row
 
         PublicPage.new(id: row[:id], slug:, language: row[:language_code],
@@ -50,18 +48,18 @@ module Crisantemo
         find_public(slug:, language:) if slug
       end
 
-      # Public pages titled in `language` (English when missing), by id.
+      # Public pages titled in `language` (see Content::LanguageFallback), by id.
       #
       # @param ids [Array<Integer>, nil] restrict to these pages
       # @return [Hash{Integer => Summary}]
       def summaries(language:, ids: nil)
         rows = public_translations
         rows = rows.where(Sequel[:pages][:id] => ids) if ids
+        default = language_repo.default_code
         rows.all
           .group_by { _1[:id] }
           .transform_values { |translations|
-            row = translations.find { _1[:language_code] == language } ||
-                  translations.find { _1[:language_code] == FALLBACK_LANGUAGE } || translations.first
+            row = Content::LanguageFallback.pick(translations, requested: language, default:)
             Summary.new(id: row[:id], slug: row[:slug], title: row[:title])
           }
       end
@@ -90,6 +88,7 @@ module Crisantemo
           .order(Sequel[:languages][:position], Sequel[:languages][:code])
           .select(
             Sequel[:pages][:id], Sequel[:slugs][:slug], Sequel[:page_translations][:language_code],
+            Sequel[:page_translations][:id].as(:translation_id),
             Sequel[:page_translations][:title], Sequel[:page_translations][:lead],
             Sequel[:page_translations][:body], Sequel[:page_translations][:updated_at]
           )

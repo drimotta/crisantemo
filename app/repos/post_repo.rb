@@ -12,13 +12,10 @@ module Crisantemo
     # Queries use the Sequel dataset under the ROM relations, because they
     # join five tables and return flat rows rather than ROM structs.
     class PostRepo < Crisantemo::DB::Repo
-      include Deps["content.post_image"]
+      include Deps["content.post_image", "repos.language_repo"]
 
       # Posts per page on the index, archives and search results.
       PER_PAGE = 10
-
-      # Language shown when a post has no translation in the requested one.
-      FALLBACK_LANGUAGE = "en"
 
       # A tag as shown to readers, named in the current language.
       Tag = Data.define(:slug, :name)
@@ -52,7 +49,7 @@ module Crisantemo
                                :abstract, :published_at, :edited_at, :image, :image_alt, :tags,
                                :languages) do
         # @return [Boolean] true when the requested translation was missing
-        #   and English is shown instead
+        #   and another one is shown instead (see Content::LanguageFallback)
         def fallback? = fallback
       end
 
@@ -71,7 +68,7 @@ module Crisantemo
         slug_row = db[:slugs].where(slug:).exclude(post_id: nil).first
         return unless slug_row
 
-        rows = visible(languages: [language, FALLBACK_LANGUAGE].uniq, now:)
+        rows = visible(languages: nil, now:)
           .where(Sequel[:posts][:id] => slug_row[:post_id])
           .select(
             Sequel[:posts][:id],
@@ -86,8 +83,7 @@ module Crisantemo
             Sequel[:posts][:image_data]
           )
           .all
-        row = rows.find { _1[:language_code] == language } ||
-              rows.find { _1[:language_code] == FALLBACK_LANGUAGE }
+        row = Content::LanguageFallback.pick(rows, requested: language, default: language_repo.default_code)
         return unless row
 
         unless slug_row[:current]
@@ -200,9 +196,13 @@ module Crisantemo
       # The one place that defines what readers may see: not deleted, not
       # scheduled, and a published version in one of `languages`.
       # Yields one row per (post, language).
+      #
+      # `languages` nil means every language.
       def visible(languages:, now:)
+        join = {post_id: :id}
+        join[:language_code] = languages if languages
         db[:posts]
-          .join(:post_translations, {post_id: :id, language_code: languages})
+          .join(:post_translations, join)
           .join(:post_versions, {id: Sequel[:post_translations][:published_version_id]})
           .where(Sequel[:posts][:deleted_at] => nil)
           .where { Sequel[:posts][:published_at] <= now }
@@ -294,18 +294,18 @@ module Crisantemo
         published.reject { _1[:minor] }.map { _1[:published_at] }.select { _1 > after }.max
       end
 
-      # Tags with their name in `language`, falling back to English, then to
-      # the slug. Selects :id, :slug and :name.
+      # Tags with their name in `language`, falling back to the default
+      # language, then to the slug. Selects :id, :slug and :name.
       def named_tags(language:)
         db[:tags]
           .left_join(Sequel[:tag_names].as(:localized),
                      {tag_id: Sequel[:tags][:id], language_code: language})
-          .left_join(Sequel[:tag_names].as(:english),
-                     {tag_id: Sequel[:tags][:id], language_code: FALLBACK_LANGUAGE})
+          .left_join(Sequel[:tag_names].as(:fallback),
+                     {tag_id: Sequel[:tags][:id], language_code: language_repo.default_code})
           .select(
             Sequel[:tags][:id],
             Sequel[:tags][:slug],
-            Sequel.function(:coalesce, Sequel[:localized][:name], Sequel[:english][:name],
+            Sequel.function(:coalesce, Sequel[:localized][:name], Sequel[:fallback][:name],
                             Sequel[:tags][:slug]).as(:name)
           )
       end

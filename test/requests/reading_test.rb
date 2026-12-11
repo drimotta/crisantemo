@@ -184,6 +184,45 @@ class ReadingTest < RequestTest
     assert_equal "http://example.org/hello", html.at_css("link[rel=canonical]")["href"]
   end
 
+  test "with another default language, bare URLs read in it and English takes its suffix" do
+    make_default_language("pt-br")
+    create_post(slug: "hello", translations: {"en" => {title: "Hello"}, "pt-br" => {title: "Olá"}})
+
+    get "/hello"
+    assert_equal "pt-br", html.at_css("html")["lang"]
+    assert_equal "Olá", html.at_css("main article h1").text
+    assert_equal "http://example.org/hello", html.at_css("link[rel=canonical]")["href"]
+    assert_equal "http://example.org/hello", html.at_css("link[hreflang=x-default]")["href"]
+    assert_equal "http://example.org/hello/en", html.at_css("link[rel=alternate][hreflang=en]")["href"]
+
+    get "/hello/en"
+    assert_equal "Hello", html.at_css("main article h1").text
+    assert_equal "/en", html.at_css("a.site-title")["href"]
+    assert_equal "/hello/en", html.at_css("[data-component=languages] a[hreflang=en]")["href"]
+    assert_equal "/hello", html.at_css("[data-component=languages] a[hreflang=pt-br]")["href"]
+  end
+
+  test "a missing translation falls back to the default language" do
+    make_default_language("pt-br")
+    create_post(slug: "hello", translations: {"en" => {title: "Hello"}, "pt-br" => {title: "Olá"}})
+    create_language("it", name: "Italiano", position: 3)
+
+    get "/hello/it"
+    assert_equal "Olá", html.at_css("main article h1").text
+    assert_equal "http://example.org/hello", html.at_css("link[rel=canonical]")["href"]
+  end
+
+  test "posts written before the default changed still show, in their original language" do
+    create_post(slug: "hello", translations: {"en" => {title: "Hello"}})
+    make_default_language("pt-br")
+
+    get "/hello"
+    assert_equal 200, last_response.status
+    assert_equal "Hello", html.at_css("main article h1").text
+    assert_equal "en", html.at_css("main article")["lang"]
+    assert_equal "http://example.org/hello/en", html.at_css("link[rel=canonical]")["href"]
+  end
+
   test "post points the canonical URL at itself when the translation exists" do
     create_post(slug: "hello", translations: {"en" => {}, "pt-br" => {}})
 

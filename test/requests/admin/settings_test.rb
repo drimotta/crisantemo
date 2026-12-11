@@ -86,7 +86,7 @@ class AdminSettingsTest < AdminRequestTest
                 "sidebar[links][position]" => "4", "sidebar[months][position]" => "5")
     admin_get "/admin/settings"
 
-    list = html.at_css("[data-sidebar-order]")
+    list = html.at_css("table[data-reorder]")
     rows = list.css("[data-sidebar-row]")
     assert_equal %w[search tags languages links months], rows.map { _1["data-sidebar-row"] }
     assert html.at_css("script[src*='admin/app']"), "the admin bundle loads"

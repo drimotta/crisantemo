@@ -603,8 +603,8 @@
     outline-offset: 2px;
   }
 
-  /* Reorderable sidebar components (admin/sidebar_order.js). */
-  .sidebar-order .drag-handle {
+  /* Reorderable lists (admin/reorder.js): sidebar components, links. */
+  .admin .drag-handle {
     display: inline-block;
     margin-inline-end: 0.5rem;
     color: var(--a-muted);
@@ -614,17 +614,18 @@
     user-select: none;
   }
 
-  .sidebar-order .move-button {
+  .admin .move-button {
     padding: 0.2rem 0.55rem;
     line-height: 1.2;
   }
 
-  .sidebar-order .move-button:disabled {
+  .admin .move-button:disabled {
     opacity: 0.45;
     cursor: default;
   }
 
-  .sidebar-order tr.is-dragging > * {
+  .admin tr.is-dragging > *,
+  .admin fieldset.is-dragging {
     background: var(--a-info-bg);
   }
 

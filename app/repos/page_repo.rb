@@ -42,6 +42,14 @@ module Crisantemo
                        languages: rows.map { _1[:language_code] })
       end
 
+      # @param id [Integer] a page id (from the error page settings)
+      # @param language [String] the requested language code
+      # @return [PublicPage, nil] nil when the page is missing or deleted
+      def find_public_by_id(id:, language:)
+        slug = db[:slugs].where(page_id: id, current: true).get(:slug)
+        find_public(slug:, language:) if slug
+      end
+
       # Public pages titled in `language` (English when missing), by id.
       #
       # @param ids [Array<Integer>, nil] restrict to these pages

@@ -1,0 +1,12 @@
+<article<% if page %> lang="<%= page.language %>"<% end %>>
+  <h1><%= page_title %></h1>
+  <% if page %>
+    <% if page.lead && !page.lead.strip.empty? %>
+      <p class="lead"><%= page.lead %></p>
+    <% end %>
+    <div class="body"><%= body_html %></div>
+  <% else %>
+    <p><%= t("errors.#{status_code}.body") %></p>
+    <p><a href="<%= localized_path("/") %>"><%= t("errors.home") %></a></p>
+  <% end %>
+</article>

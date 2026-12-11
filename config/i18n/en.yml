@@ -19,6 +19,14 @@ en:
     tags: "Tags"
   content:
     fallback_notice: "Not available in %{language}. Showing the English version."
+  errors:
+    home: "Go to the home page"
+    "404":
+      title: "Page not found"
+      body: "There is nothing at this address. It may have moved or never existed."
+    "500":
+      title: "Something went wrong"
+      body: "The page couldn't be shown. Please try again later."
   share:
     heading: "Share"
     copy_link: "Copy link"

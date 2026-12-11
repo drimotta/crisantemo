@@ -17,6 +17,14 @@ de:
     tags: "Schlagwörter"
   content:
     fallback_notice: "Auf %{language} nicht verfügbar. Es wird die englische Version angezeigt."
+  errors:
+    home: "Zur Startseite"
+    "404":
+      title: "Seite nicht gefunden"
+      body: "Unter dieser Adresse gibt es nichts. Vielleicht wurde sie verschoben oder hat nie existiert."
+    "500":
+      title: "Etwas ist schiefgelaufen"
+      body: "Die Seite konnte nicht angezeigt werden. Bitte versuchen Sie es später erneut."
   share:
     heading: "Teilen"
     copy_link: "Link kopieren"

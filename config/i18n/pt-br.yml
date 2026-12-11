@@ -17,6 +17,14 @@ pt-br:
     tags: "Tags"
   content:
     fallback_notice: "Não disponível em %{language}. Exibindo a versão em inglês."
+  errors:
+    home: "Ir para a página inicial"
+    "404":
+      title: "Página não encontrada"
+      body: "Não há nada neste endereço. Talvez tenha mudado ou nunca tenha existido."
+    "500":
+      title: "Algo deu errado"
+      body: "Não foi possível exibir a página. Tente novamente mais tarde."
   share:
     heading: "Compartilhar"
     copy_link: "Copiar link"

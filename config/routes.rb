@@ -16,6 +16,9 @@ module Crisantemo
     get "/sitemap.xml", to: "feeds.sitemap"
     get "/robots.txt", to: "feeds.robots"
 
+    # Internal: only Web::ErrorPages can render through it.
+    get "/__error", to: "errors.show"
+
     # Must stay last: a single segment that matched no other route is the
     # slug of a post or a static page.
     get "/:slug", to: "slugs.show"

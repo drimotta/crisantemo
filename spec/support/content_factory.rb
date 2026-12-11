@@ -76,7 +76,7 @@ module ContentFactory
 
   def tag_post(post_id, tag)
     tag = {slug: tag, names: {}} if tag.is_a?(String)
-    tag_id = relation(:tags).where(slug: tag[:slug]).one&.id ||
+    tag_id = relation(:tags).where(slug: tag[:slug]).one&.fetch(:id) ||
              relation(:tags).insert(slug: tag[:slug])
 
     tag[:names].each do |code, name|

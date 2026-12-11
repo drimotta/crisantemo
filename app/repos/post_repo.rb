@@ -15,6 +15,9 @@ module Crisantemo
       # Posts per page on the index, archives and search results.
       PER_PAGE = 10
 
+      # Language shown when a post has no translation in the requested one.
+      FALLBACK_LANGUAGE = "en"
+
       # A tag as shown to readers, named in the current language.
       Tag = Data.define(:slug, :name)
 
@@ -29,6 +32,10 @@ module Crisantemo
         def out_of_range? = page > total_pages
       end
 
+      # A month that has public posts, for the sidebar's month navigation.
+      # `month` is the first day of that month.
+      Month = Data.define(:month, :count)
+
       # A post as shown on its own page. `language` is the language of the
       # content actually shown, which differs from the requested one when
       # `fallback?` is true. `edited_at` is nil unless a non-minor version was
@@ -42,9 +49,6 @@ module Crisantemo
 
       # Result of looking up an old slug: the post now lives at `slug`.
       Moved = Data.define(:slug)
-
-      # Language shown when a post has no translation in the requested one.
-      FALLBACK_LANGUAGE = "en"
 
       # Finds a post for its public page.
       #
@@ -92,20 +96,48 @@ module Crisantemo
       # @param language [String] language code, for example "pt-br"
       # @param now [Time] the current time, in UTC
       # @param page [Integer] 1-based page number
+      # @param month [Date, nil] restrict to posts published in this month
+      #   (any day of it). Months are UTC calendar months.
+      # @param tag [String, nil] restrict to posts with this tag slug
       # @return [Listing]
-      def listing(language:, now:, page:)
+      def listing(language:, now:, page:, month: nil, tag: nil)
         dataset = public_posts(language:, now:)
-        total_pages = [(dataset.count.to_f / PER_PAGE).ceil, 1].max
+        dataset = in_month(dataset, month) if month
+        dataset = with_tag(dataset, tag) if tag
+        paginate(dataset, page:, language:)
+      end
 
-        rows = dataset
-          .order(Sequel.desc(Sequel[:posts][:published_at]), Sequel.desc(Sequel[:posts][:id]))
-          .limit(PER_PAGE, (page - 1) * PER_PAGE)
+      # Months with at least one public post in `language`, newest first.
+      #
+      # @return [Array<Month>]
+      def months(language:, now:)
+        # Sequel stores SQLite datetimes as "YYYY-MM-DD HH:MM:SS", so the
+        # first seven characters are the UTC year and month.
+        key = Sequel.function(:substr, Sequel[:posts][:published_at], 1, 7)
+
+        visible(languages: language, now:)
+          .group(key)
+          .select(key.as(:key), Sequel.function(:count, Sequel[:posts][:id]).as(:count))
+          .order(Sequel.desc(:key))
+          .map { |row| Month.new(month: Date.strptime(row[:key], "%Y-%m"), count: row[:count]) }
+      end
+
+      # Tags on at least one public post in `language`, sorted by name.
+      #
+      # @return [Array<Tag>]
+      def tags_in_use(language:, now:)
+        post_ids = visible(languages: language, now:).select(Sequel[:posts][:id])
+        named_tags(language:)
+          .where(Sequel[:tags][:id] => db[:post_tags].where(post_id: post_ids).select(:tag_id))
           .all
+          .map { Tag.new(slug: _1[:slug], name: _1[:name]) }
+          .sort_by { _1.name.downcase }
+      end
 
-        tags = tags_for(rows.map { _1[:id] }, language:)
-        entries = rows.map { |row| Entry.new(**row, tags: tags.fetch(row[:id], [])) }
-
-        Listing.new(entries:, page:, total_pages:)
+      # @return [Tag, nil] the tag with this slug, named in `language`
+      def find_tag(slug:, language:)
+        row = named_tags(language:).where(Sequel[:tags][:slug] => slug).first
+        Tag.new(slug: row[:slug], name: row[:name]) if row
       end
 
       private
@@ -137,6 +169,35 @@ module Crisantemo
           )
       end
 
+      def paginate(dataset, page:, language:)
+        total_pages = [(dataset.count.to_f / PER_PAGE).ceil, 1].max
+
+        rows = dataset
+          .order(Sequel.desc(Sequel[:posts][:published_at]), Sequel.desc(Sequel[:posts][:id]))
+          .limit(PER_PAGE, (page - 1) * PER_PAGE)
+          .all
+
+        tags = tags_for(rows.map { _1[:id] }, language:)
+        entries = rows.map { |row| Entry.new(**row, tags: tags.fetch(row[:id], [])) }
+
+        Listing.new(entries:, page:, total_pages:)
+      end
+
+      def in_month(dataset, month)
+        first = Time.utc(month.year, month.month, 1)
+        following = month.next_month
+        last = Time.utc(following.year, following.month, 1)
+
+        dataset
+          .where { Sequel[:posts][:published_at] >= first }
+          .where { Sequel[:posts][:published_at] < last }
+      end
+
+      def with_tag(dataset, slug)
+        tagged = db[:post_tags].join(:tags, {id: :tag_id}).where(Sequel[:tags][:slug] => slug).select(:post_id)
+        dataset.where(Sequel[:posts][:id] => tagged)
+      end
+
       # Publication time of the latest non-minor version published after the
       # post's publication date, for the "edited on" note.
       #
@@ -151,28 +212,32 @@ module Crisantemo
           .get(:published_at)
       end
 
-      # Tags of several posts at once (avoids one query per post), named in
-      # `language`, or in English when that language has no name.
+      # Tags with their name in `language`, falling back to English, then to
+      # the slug. Selects :id, :slug and :name.
+      def named_tags(language:)
+        db[:tags]
+          .left_join(Sequel[:tag_names].as(:localized),
+                     {tag_id: Sequel[:tags][:id], language_code: language})
+          .left_join(Sequel[:tag_names].as(:english),
+                     {tag_id: Sequel[:tags][:id], language_code: FALLBACK_LANGUAGE})
+          .select(
+            Sequel[:tags][:id],
+            Sequel[:tags][:slug],
+            Sequel.function(:coalesce, Sequel[:localized][:name], Sequel[:english][:name],
+                            Sequel[:tags][:slug]).as(:name)
+          )
+      end
+
+      # Tags of several posts at once (avoids one query per post).
       #
       # @return [Hash{Integer => Array<Tag>}] post id => tags, sorted by name
       def tags_for(post_ids, language:)
         return {} if post_ids.empty?
 
-        localized = Sequel[:localized]
-        english = Sequel[:english]
-
-        db[:post_tags]
-          .join(:tags, {id: :tag_id})
-          .left_join(Sequel[:tag_names].as(:localized),
-                     {tag_id: Sequel[:tags][:id], language_code: language})
-          .left_join(Sequel[:tag_names].as(:english),
-                     {tag_id: Sequel[:tags][:id], language_code: "en"})
+        named_tags(language:)
+          .join(:post_tags, {tag_id: Sequel[:tags][:id]})
           .where(Sequel[:post_tags][:post_id] => post_ids)
-          .select(
-            Sequel[:post_tags][:post_id],
-            Sequel[:tags][:slug],
-            Sequel.function(:coalesce, localized[:name], english[:name], Sequel[:tags][:slug]).as(:name)
-          )
+          .select_append(Sequel[:post_tags][:post_id])
           .all
           .group_by { _1[:post_id] }
           .transform_values { |rows| rows.map { Tag.new(slug: _1[:slug], name: _1[:name]) }.sort_by(&:name) }

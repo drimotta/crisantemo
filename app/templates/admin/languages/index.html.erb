@@ -4,6 +4,7 @@
 
 <form method="post" action="<%= base %>" class="admin-form">
   <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+  <%= render "admin/shared/error_summary", errors: update_errors %>
   <p class="hint">The default language takes the URLs without a language suffix; new posts and pages start in
     it, and missing translations fall back to it. It is always enabled. Disabled languages' URLs answer
     “not found”.</p>
@@ -24,8 +25,21 @@
     </thead>
     <tbody>
       <% languages.each_with_index do |lang, index| %>
-        <tr data-reorder-item data-label="<%= lang.name %>">
-          <th scope="row"><%= render "admin/shared/drag_handle" %> <%= lang.name %></th>
+        <%# After a failed rename `lang.name` is what was typed; labels keep
+            the saved name, so a blanked field still says which it is. %>
+        <% saved_name = saved_names.fetch(lang.code, lang.name) %>
+        <% name_error = name_errors[lang.code] %>
+        <tr data-reorder-item data-label="<%= saved_name %>">
+          <th scope="row">
+            <%= render "admin/shared/drag_handle" %>
+            <label class="sr-only" for="lang-<%= lang.code %>-name">Name of <%= saved_name %></label>
+            <input id="lang-<%= lang.code %>-name" class="language-name" type="text" name="languages[<%= lang.code %>][name]"
+                   value="<%= lang.name %>" required maxlength="<%= Crisantemo::Content::LanguageEditor::MAX_NAME %>" autocomplete="off"
+                   <% if name_error %>aria-invalid="true" aria-describedby="lang-<%= lang.code %>-name-error"<% end %>>
+            <% if name_error %>
+              <span class="error" id="lang-<%= lang.code %>-name-error">Name of <%= saved_name %> <%= Array(name_error).join(", ") %>.</span>
+            <% end %>
+          </th>
           <td><%= lang.code %></td>
           <td>
             <%= render "admin/shared/position_field", id: "lang-#{lang.code}-position",

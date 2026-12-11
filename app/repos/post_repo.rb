@@ -262,18 +262,21 @@ module Crisantemo
         dataset.where(Sequel[:posts][:id] => tagged)
       end
 
-      # Publication time of the latest non-minor version published after the
+      # Publication time of the latest non-minor edit published after the
       # post's publication date, for the "edited on" note.
       #
-      # Ordering and `get` on the plain column (rather than MAX) keeps
-      # Sequel's datetime typecasting, so this returns a Time, not a String.
+      # The translation's first published version is the original, not an
+      # edit: a post written today with an earlier date shows no note.
       def edited_at(translation_id, after:)
-        db[:post_versions]
-          .where(post_translation_id: translation_id, minor: false)
+        published = db[:post_versions]
+          .where(post_translation_id: translation_id)
           .exclude(published_at: nil)
-          .where { published_at > after }
-          .order(Sequel.desc(:published_at))
-          .get(:published_at)
+          .order(:published_at, :id)
+          .select(:published_at, :minor)
+          .all
+          .drop(1)
+
+        published.reject { _1[:minor] }.map { _1[:published_at] }.select { _1 > after }.max
       end
 
       # Tags with their name in `language`, falling back to English, then to

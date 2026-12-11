@@ -27,6 +27,20 @@ module Crisantemo
       i18n.locale = language(request).to_sym
     end
 
+    PAGE_PARAM = /\A[1-9]\d{0,6}\z/
+
+    # Reads `?page=N` for paginated listings. Halts with 404 when it is not
+    # a positive integer, so crawlers can't generate endless variants.
+    #
+    # @return [Integer] 1 when absent
+    def page_param(request)
+      value = request.params[:page]
+      return 1 if value.nil?
+
+      halt 404 unless value.to_s.match?(PAGE_PARAM)
+      Integer(value, 10)
+    end
+
     # @return [String] a public path under the mount path, in `language`
     def localized_path(request, path, language: language(request))
       Web::Paths.localized(path, language:, script_name: request.env["SCRIPT_NAME"].to_s)

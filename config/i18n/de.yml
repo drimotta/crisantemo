@@ -12,4 +12,5 @@ de:
   date:
     formats:
       long: "%-d. %B %Y"
+      month: "%B %Y"
     month_names: [~, Januar, Februar, März, April, Mai, Juni, Juli, August, September, Oktober, November, Dezember]

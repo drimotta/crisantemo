@@ -3,8 +3,14 @@
 module Crisantemo
   # Routes, relative to the mount path. Every public route also answers with
   # a language suffix, handled before routing by Web::LanguageSuffix.
+  #
+  # The first segments used here ("archive", "tags", ...) are reserved and
+  # can't be used as slugs.
   class Routes < Hanami::Routes
     root to: "home.index"
+
+    get "/archive/:year/:month", to: "archives.month"
+    get "/tags/:slug", to: "tags.show"
 
     # Must stay last: a single segment that matched no other route is a slug.
     get "/:slug", to: "posts.show", as: :post

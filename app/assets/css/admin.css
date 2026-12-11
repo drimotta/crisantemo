@@ -1231,6 +1231,15 @@
     padding: 0.2rem 0.35rem;
   }
 
+  /* Headings in the preview as on the public page (app.css, base h2),
+     not the admin's smaller section headings. */
+  .admin [data-body-preview] h2 {
+    font-size: 1.35rem;
+    line-height: 1.3;
+    font-weight: 600;
+    margin-block: 1.5rem 0.25rem;
+  }
+
   .hint {
     color: var(--a-muted, var(--color-muted));
     font-size: 0.88rem;

@@ -6,8 +6,10 @@ import { setUpReorder } from "./reorder.js";
 import { setUpTagPickers } from "./tag_picker.js";
 import { setUpImagePickers } from "./image_picker.js";
 import { setUpTextFields } from "./text_fields.js";
+import { setUpBodyEditors } from "./body_editor.js";
 
 setUpReorder();
 setUpTagPickers();
 setUpImagePickers();
 setUpTextFields();
+setUpBodyEditors();

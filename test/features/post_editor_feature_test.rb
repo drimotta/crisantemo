@@ -168,4 +168,33 @@ class PostEditorFeatureTest < FeatureTest
     abstract = box("#field-abstract")
     assert_operator image[1] + image[3], :<, abstract[1]
   end
+
+  test "the body opens in the editor and previews the rendered Markdown, read-only, in the same face" do
+    body = find("#field-body")
+    assert_selector "[role=tab][aria-selected=true]", text: "Edit"
+    body.send_keys("Some *text*.")
+
+    click_on "Preview"
+
+    preview = find("#body-panel-preview")
+    assert preview.has_css?("em", text: "text")
+    assert_no_selector "#field-body", visible: true
+    assert_selector "[role=tab][aria-selected=true]", text: "Preview"
+    refute preview["contenteditable"], "the preview can't be edited"
+    assert_equal page.evaluate_script("getComputedStyle(document.querySelector('#field-body')).fontFamily"),
+                 page.evaluate_script("getComputedStyle(arguments[0]).fontFamily", preview)
+    assert_accessible
+
+    click_on "Edit"
+    assert_equal "Some *text*.", find("#field-body", visible: true).value
+  end
+
+  test "moves between the body tabs with the arrow keys" do
+    press(find("[role=tab]", text: "Edit"), :right)
+
+    assert_selector "[role=tab][aria-selected=true]", text: "Preview"
+    assert_equal "Preview", page.evaluate_script("document.activeElement.textContent")
+    press(find("[role=tab]", text: "Preview"), :left)
+    assert_selector "[role=tab][aria-selected=true]", text: "Edit"
+  end
 end

@@ -24,6 +24,10 @@ gem "commonmarker", "~> 2.0"
 gem "rouge", "~> 4.0"
 gem "sanitize", "~> 7.0"
 
+# Site time zone: dates are stored in UTC and shown in the configured zone.
+gem "tzinfo", "~> 2.0"
+gem "tzinfo-data"
+
 group :development do
   gem "hanami-webconsole", "~> 3.0.0"
 end

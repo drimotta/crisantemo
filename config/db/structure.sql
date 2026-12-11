@@ -71,9 +71,29 @@ CREATE TABLE `page_translations`(
   UNIQUE(`page_id`, `language_code`)
 );
 CREATE INDEX `slugs_page_id_current_index` ON `slugs`(`page_id`, `current`);
+CREATE TABLE `settings`(
+  `key` varchar(255) NOT NULL PRIMARY KEY,
+  `value` text NOT NULL
+);
+CREATE TABLE `links`(
+  `id` integer NOT NULL PRIMARY KEY AUTOINCREMENT,
+  `area` varchar(255) NOT NULL,
+  `position` integer NOT NULL,
+  `page_id` integer REFERENCES `pages` ON DELETE CASCADE,
+  `url` varchar(255)
+);
+CREATE INDEX `links_area_position_index` ON `links`(`area`, `position`);
+CREATE TABLE `link_labels`(
+  `link_id` integer NOT NULL REFERENCES `links` ON DELETE CASCADE,
+  `language_code` varchar(255) NOT NULL REFERENCES `languages`(`code`),
+  `label` varchar(255) NOT NULL,
+  PRIMARY KEY(`link_id`, `language_code`)
+);
 INSERT INTO schema_migrations (filename) VALUES
 ('20261210212708_create_languages.rb'),
 ('20261210212800_create_posts_and_slugs.rb'),
 ('20261210212900_create_post_translations_and_versions.rb'),
 ('20261210213000_create_tags.rb'),
-('20261210230000_create_pages.rb');
+('20261210230000_create_pages.rb'),
+('20261211000000_create_settings.rb'),
+('20261211000100_create_links.rb');

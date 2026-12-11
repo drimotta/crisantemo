@@ -18,17 +18,18 @@
         <time datetime="<%= post.edited_at.to_date.iso8601 %>"><%= t("posts.edited_on", date: long_date(post.edited_at)) %></time>
       </p>
     <% end %>
+    <%# The optional image sits between the title and date and the lead;
+        without one, nothing takes its place. %>
+    <% if post.image %>
+      <figure class="post-image">
+        <img src="<%= upload_url(post.image.path) %>" alt="<%= post.image_alt %>"
+             width="<%= post.image.width %>" height="<%= post.image.height %>">
+      </figure>
+    <% end %>
     <% if post.lead && !post.lead.strip.empty? %>
       <p class="lead"><%= post.lead %></p>
     <% end %>
   </header>
-
-  <% if post.image %>
-    <figure class="post-image">
-      <img src="<%= upload_url(post.image.path) %>" alt="<%= post.image_alt %>"
-           width="<%= post.image.width %>" height="<%= post.image.height %>">
-    </figure>
-  <% end %>
 
   <div class="body">
     <%= body_html %>

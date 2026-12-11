@@ -5,12 +5,6 @@
 <% entries.each do |item| %>
   <% entry = item[:entry] %>
   <article>
-    <% if entry.image %>
-      <%# alt="": the title below names the post, so the image adds nothing
-          for screen readers here. The post page describes it. %>
-      <img src="<%= upload_url(entry.image.path) %>" alt="" loading="lazy"
-           width="<%= entry.image.width %>" height="<%= entry.image.height %>">
-    <% end %>
     <h2><a href="<%= localized_path("/#{entry.slug}") %>"><%= entry.title %></a></h2>
     <p class="meta">
       <time datetime="<%= local_date(entry.published_at).iso8601 %>"><%= long_date(entry.published_at) %></time>
@@ -22,6 +16,14 @@
         </span>
       <% end %>
     </p>
+    <%# The optional image sits between the title and date and the
+        abstract; without one, nothing takes its place. alt="": the title
+        above names the post, so the image adds nothing for screen readers
+        here. The post page describes it. %>
+    <% if entry.image %>
+      <img src="<%= upload_url(entry.image.path) %>" alt="" loading="lazy"
+           width="<%= entry.image.width %>" height="<%= entry.image.height %>">
+    <% end %>
     <p class="summary"><%= item[:summary] %></p>
   </article>
 <% end %>

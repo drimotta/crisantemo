@@ -136,13 +136,43 @@ class ReadingTest < RequestTest
     assert_equal "", image["alt"]
   end
 
-  test "posts saved before images were required still render" do
-    create_post(slug: "old")
+  # Where each selector's first match falls in document order inside
+  # `scope`, to check what comes before what.
+  def order_of(scope, *selectors)
+    doc = html
+    nodes = doc.css("#{scope} *").to_a
+    selectors.map { |selector| nodes.index(doc.at_css("#{scope} #{selector}")) or flunk "#{selector} missing" }
+  end
+
+  test "the post's image sits between the title and date and the lead" do
+    create_post(slug: "hello", image_data: stored_image_data,
+                translations: {"en" => {title: "Hello", lead: "A lead.", image_alt: "A flower"}})
+
+    get "/hello"
+
+    positions = order_of("main article", "h1", ".meta", "figure.post-image", ".lead")
+    assert_equal positions.sort, positions
+  end
+
+  test "a card's image sits between the title and date and the abstract" do
+    create_post(slug: "hello", image_data: stored_image_data,
+                translations: {"en" => {abstract: "An abstract.", image_alt: "A flower"}})
+
+    get "/"
+
+    positions = order_of("main article", "h2", ".meta", "img", ".summary")
+    assert_equal positions.sort, positions
+  end
+
+  test "posts without an image render nothing in its place" do
+    create_post(slug: "old", translations: {"en" => {abstract: "An abstract."}})
 
     get "/old"
-
     assert_equal 200, last_response.status
-    assert_nil html.at_css("main figure.post-image")
+    assert_nil html.at_css("main figure, main img")
+
+    get "/"
+    assert_nil html.at_css("main article img, main article figure, main article .cover")
   end
 
   test "post uses its title in the page title" do

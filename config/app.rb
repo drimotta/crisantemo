@@ -4,6 +4,7 @@ require "hanami"
 require "sequel"
 require_relative "../lib/crisantemo/web/language_suffix"
 require_relative "../lib/crisantemo/web/error_pages"
+require_relative "../lib/crisantemo/web/security_headers"
 
 # Store and read every timestamp in UTC. Scheduling compares publication
 # dates with the current time, so a local-time default would shift posts
@@ -17,8 +18,12 @@ module Crisantemo
     config.i18n.available_locales = %i[en pt-br de]
     config.i18n.fallbacks = true
 
-    # Outermost: turns 404/500 responses and exceptions (including the
-    # language middleware's 404) into the site's error pages.
+    # Outermost: hardening headers and the CSP on every response,
+    # including error pages.
+    config.middleware.use Crisantemo::Web::SecurityHeaders
+
+    # Turns 404/500 responses and exceptions (including the language
+    # middleware's 404) into the site's error pages.
     config.middleware.use Crisantemo::Web::ErrorPages
 
     # Must run before routing: it rewrites PATH_INFO to drop the language

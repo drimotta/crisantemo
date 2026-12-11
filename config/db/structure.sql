@@ -37,7 +37,8 @@ CREATE TABLE `post_versions`(
   `body` text DEFAULT('') NOT NULL,
   `minor` boolean DEFAULT(0) NOT NULL,
   `created_at` timestamp NOT NULL,
-  `published_at` timestamp
+  `published_at` timestamp,
+  `user_id` integer REFERENCES `users` ON DELETE SET NULL
 );
 CREATE TABLE `tags`(
   `id` integer NOT NULL PRIMARY KEY AUTOINCREMENT,
@@ -134,6 +135,23 @@ CREATE TRIGGER post_search_after_delete AFTER DELETE ON post_translations
 BEGIN
   DELETE FROM post_search WHERE post_translation_id = OLD.id;
 END;
+CREATE TABLE `users`(
+  `id` integer NOT NULL PRIMARY KEY AUTOINCREMENT,
+  `display_name` varchar(255) NOT NULL,
+  `email` varchar(255) NOT NULL UNIQUE,
+  `password_hash` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL,
+  `updated_at` timestamp NOT NULL
+);
+CREATE TABLE `sessions`(
+  `id` integer NOT NULL PRIMARY KEY AUTOINCREMENT,
+  `user_id` integer NOT NULL REFERENCES `users` ON DELETE CASCADE,
+  `token_digest` varchar(255) NOT NULL UNIQUE,
+  `csrf_token` varchar(255) NOT NULL,
+  `created_at` timestamp NOT NULL,
+  `last_seen_at` timestamp NOT NULL
+);
+CREATE INDEX `sessions_user_id_index` ON `sessions`(`user_id`);
 INSERT INTO schema_migrations (filename) VALUES
 ('20261210212708_create_languages.rb'),
 ('20261210212800_create_posts_and_slugs.rb'),
@@ -142,4 +160,5 @@ INSERT INTO schema_migrations (filename) VALUES
 ('20261210230000_create_pages.rb'),
 ('20261211000000_create_settings.rb'),
 ('20261211000100_create_links.rb'),
-('20261211010000_create_post_search.rb');
+('20261211010000_create_post_search.rb'),
+('20261211020000_create_users_and_sessions.rb');

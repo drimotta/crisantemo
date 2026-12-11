@@ -24,6 +24,9 @@ gem "commonmarker", "~> 2.0"
 gem "rouge", "~> 4.0"
 gem "sanitize", "~> 7.0"
 
+# Admin passwords are hashed with argon2id.
+gem "argon2", "~> 2.3"
+
 # Site time zone: dates are stored in UTC and shown in the configured zone.
 gem "tzinfo", "~> 2.0"
 gem "tzinfo-data"

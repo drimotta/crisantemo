@@ -83,6 +83,44 @@ module Crisantemo
         Success(id)
       end
 
+      # Saves the post edit page's single form: slug, publication date,
+      # tags and image (as #update) together with the text of one
+      # translation (as #save_translation). Both are checked first, and
+      # either everything is saved or nothing is.
+      #
+      # A new draft version is added only when the text differs from the
+      # newest version, so changing just a tag doesn't mark a published
+      # post as having unpublished changes.
+      #
+      # @param language [String] the translation the text belongs to
+      # @param image [PostImageUploader::Attacher] as for #update; alt text
+      #   is required when the post will have an image
+      # @return [Success(Integer)] the post id
+      # @example
+      #   editor.edit(id, language: "en", user_id:, slug: "hello", published_at:, tags: "ruby",
+      #                   image:, title: "Hello", image_alt: "", abstract: "", lead: "", body: "Hi.")
+      def edit(id, language:, user_id:, slug:, published_at:, tags:, image:, title:, image_alt:, abstract:, lead:,
+               body:)
+        return Failure(post: ["not found"]) unless db[:posts].where(id:).count.positive?
+
+        text = {title:, abstract:, lead:, body:, image_alt:}
+        errors = meta_errors(slug:, published_at:, tags:, post_id: id).merge(image_errors(image))
+          .merge(language_errors(language))
+          .merge(content_errors(title:, abstract:, body:, image_alt:, image: !image.file.nil?))
+        return Failure(errors) unless errors.empty?
+
+        image.finalize
+        db.transaction do
+          change_slug(id, slug)
+          db[:posts].where(id:).update(published_at:, image_data: image.column_data, updated_at: clock.call)
+          replace_tags(id, tags)
+          translation_id = db[:post_translations].where(post_id: id, language_code: language).get(:id) ||
+                           db[:post_translations].insert(post_id: id, language_code: language)
+          insert_version(translation_id, user_id:, **text) if text_changed?(translation_id, text)
+        end
+        Success(id)
+      end
+
       # Saves a new version of a translation, creating the translation if
       # needed. The version is a draft until published.
       #
@@ -158,6 +196,18 @@ module Crisantemo
       end
 
       def blank_to_nil(value) = value.to_s.strip.empty? ? nil : value.to_s.strip
+
+      # Whether `text` would save differently from the translation's newest
+      # version (or there is none). Compares values as #insert_version
+      # stores them, so a trailing space alone isn't a change.
+      def text_changed?(translation_id, text)
+        latest = db[:post_versions].where(post_translation_id: translation_id).order(Sequel.desc(:id)).first
+        return true unless latest
+
+        stored = {title: text[:title].to_s.strip, abstract: blank_to_nil(text[:abstract]),
+                  lead: blank_to_nil(text[:lead]), body: text[:body].to_s, image_alt: blank_to_nil(text[:image_alt])}
+        stored.any? { |key, value| latest[key] != value }
+      end
 
       def meta_errors(slug:, published_at:, tags:, post_id: nil)
         errors = {}

@@ -63,6 +63,15 @@ class SessionsTest < DBTest
     assert_nil @sessions.resolve(token)
   end
 
+  test "starting a session clears out every expired one" do
+    @sessions.start(@user.id)
+    @clock.now += Crisantemo::Auth::Sessions::IDLE_TIMEOUT + 1
+
+    @sessions.start(@user.id)
+
+    assert_equal 1, Hanami.app["relations.sessions"].count
+  end
+
   test "ignores unknown and blank tokens" do
     assert_nil @sessions.resolve("nope")
     assert_nil @sessions.resolve(nil)

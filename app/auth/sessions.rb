@@ -30,6 +30,7 @@ module Crisantemo
         token = SecureRandom.urlsafe_base64(32)
         csrf_token = SecureRandom.urlsafe_base64(32)
         now = clock.call
+        delete_expired(now)
         sessions.insert(user_id:, token_digest: digest(token), csrf_token:, created_at: now, last_seen_at: now)
         Started.new(token:, csrf_token:)
       end
@@ -69,6 +70,11 @@ module Crisantemo
       private
 
       def digest(token) = Digest::SHA256.hexdigest(token)
+
+      # Housekeeping on each sign-in, so abandoned sessions don't pile up.
+      def delete_expired(now)
+        sessions.where { (last_seen_at < now - IDLE_TIMEOUT) | (created_at < now - ABSOLUTE_TIMEOUT) }.delete
+      end
     end
   end
 end

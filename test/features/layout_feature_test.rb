@@ -58,6 +58,21 @@ class LayoutFeatureTest < FeatureTest
     assert_empty cookie_names, "no cookies on the public site"
   end
 
+  test "copy link puts the post URL on the clipboard and announces it" do
+    visit "/hello"
+    # Record what is copied: reading the real clipboard back hangs in
+    # headless Chrome.
+    page.execute_script(<<~JS)
+      window.copiedText = null;
+      navigator.clipboard.writeText = (text) => { window.copiedText = text; return Promise.resolve(); };
+    JS
+
+    find("button[data-copy-link]", visible: true).click
+
+    assert_selector "#share-status", text: "Link copied."
+    assert_equal "#{Capybara.current_session.server.base_url}/hello", page.evaluate_script("window.copiedText")
+  end
+
   test "public pages meet WCAG 2.2 AA in light and dark mode" do
     ["/", "/hello", "/hello/pt-br", "/tags/ruby", "/archive/2026/03"].each do |path|
       visit path

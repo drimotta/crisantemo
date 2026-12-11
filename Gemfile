@@ -41,6 +41,7 @@ group :cli, :development do
 end
 
 group :cli, :development, :test do
+  gem "hanami-minitest", "~> 3.0.0"
   gem "hanami-rspec", "~> 3.0.0"
 end
 

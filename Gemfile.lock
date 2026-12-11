@@ -178,6 +178,10 @@ GEM
       dry-configurable (~> 1.0)
       mail (~> 2.7)
       zeitwerk
+    hanami-minitest (3.0.0)
+      hanami-cli (~> 3.0.0)
+      minitest (~> 5.25)
+      zeitwerk (~> 2.6)
     hanami-reloader (3.0.0)
       guard (~> 2.19)
       guard-puma (~> 0.8)
@@ -233,6 +237,7 @@ GEM
     method_source (1.1.0)
     mini_mime (1.1.5)
     mini_portile2 (2.8.9)
+    minitest (5.27.0)
     mustermann (3.1.1)
     nenv (0.3.0)
     net-imap (0.6.9)
@@ -409,6 +414,7 @@ DEPENDENCIES
   hanami-assets (~> 3.0.0)
   hanami-db (~> 3.0.0)
   hanami-mailer (~> 3.0.0)
+  hanami-minitest (~> 3.0.0)
   hanami-reloader (~> 3.0.0)
   hanami-router (~> 3.0.0)
   hanami-rspec (~> 3.0.0)
@@ -492,6 +498,7 @@ CHECKSUMS
   hanami-cli (3.0.0) sha256=9d51bb7b0f0b4eaf67ea1dc8b27774428ee831647b107d2e9f6ad3317b1598ec
   hanami-db (3.0.0) sha256=01d25fd514896b355c9677730e2a45bc3a0b847e2d569a67cb50954c17b1d499
   hanami-mailer (3.0.0) sha256=ebda1b0d2ca52910ef1de915227753d5ab8405dc97b6b32efbd79658d31943c6
+  hanami-minitest (3.0.0) sha256=7b0611d3e52996272087cb40c0d7228147b129820eab65efd09f64de57888101
   hanami-reloader (3.0.0) sha256=83ec74452e29dbae1670f515fb697795461d643dbcc4404ad0e319214e4fd37b
   hanami-router (3.0.2) sha256=f12c4eda18ba32cc4c711ea1238c23f8739a5d7d1da060ddd07ddb4b1acc3f65
   hanami-rspec (3.0.0) sha256=14d3ffb2dd4b5a028007ddf5442028c3d05ea8126c95def1cd83c23fd3c82ee7
@@ -511,6 +518,7 @@ CHECKSUMS
   method_source (1.1.0) sha256=181301c9c45b731b4769bc81e8860e72f9161ad7d66dd99103c9ab84f560f5c5
   mini_mime (1.1.5) sha256=8681b7e2e4215f2a159f9400b5816d85e9d8c6c6b491e96a12797e798f8bccef
   mini_portile2 (2.8.9) sha256=0cd7c7f824e010c072e33f68bc02d85a00aeb6fce05bb4819c03dfd3c140c289
+  minitest (5.27.0) sha256=2d3b17f8a36fe7801c1adcffdbc38233b938eb0b4966e97a6739055a45fa77d5
   mustermann (3.1.1) sha256=4c6170c7234d5499c345562ba7c7dfe73e1754286dcc1abb053064d66a127198
   nenv (0.3.0) sha256=d9de6d8fb7072228463bf61843159419c969edb34b3cef51832b516ae7972765
   net-imap (0.6.9) sha256=1972c1ea679fd01b6fe340163ddfb5706ea75f57e3c7f207b94d6c3cf00950bc

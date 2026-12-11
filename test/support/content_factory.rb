@@ -2,9 +2,9 @@
 
 # Test-data builders for public content (languages, posts, tags).
 #
-# They write straight through ROM relations so specs for read-side code do
-# not depend on the admin write path. Include with `include ContentFactory`
-# or rely on the automatic inclusion for `:db` examples below.
+# They write straight through ROM relations so tests for read-side code do
+# not depend on the admin write path. Included in DBTest and RequestTest
+# (see test/support/db.rb).
 module ContentFactory
   # Inserts a language unless it already exists.
   #
@@ -105,8 +105,4 @@ module ContentFactory
     end
     relation(:post_tags).insert(post_id:, tag_id:)
   end
-end
-
-RSpec.configure do |config|
-  config.include ContentFactory, :db
 end

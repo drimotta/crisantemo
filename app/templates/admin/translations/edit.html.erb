@@ -55,10 +55,8 @@
       <% end %>
       <div class="post-editor-media-text">
         <%= render "admin/posts/abstract_field", form:, errors: %>
+        <%= render "admin/posts/lead_field", form:, errors: %>
       </div>
-    </div>
-    <div class="post-editor-group">
-      <%= render "admin/posts/lead_field", form:, errors: %>
     </div>
     <div class="post-editor-group">
       <%= render "admin/posts/body_field", form:, errors: %>

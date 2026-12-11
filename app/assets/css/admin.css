@@ -810,8 +810,11 @@
     container-type: inline-size;
   }
 
-  /* Image (with its description) and abstract: stacked on narrow forms,
-     side by side from 44rem, so the 16:10 image doesn't grow too big. */
+  /* Image (with its description), abstract and lead: stacked on narrow
+     forms. From 44rem the abstract and lead sit beside the image, each
+     taking half its height, so the 16:10 image doesn't grow too big. The
+     column wrappers then step aside (display: contents) so their fields
+     can line up in one grid. */
   .post-editor-media {
     display: grid;
     gap: 0.5rem 1.5rem;
@@ -820,7 +823,63 @@
   @container (min-width: 44rem) {
     .post-editor-media:has(.post-editor-media-image) {
       grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-      align-items: start;
+      /* minmax(0, …): the rows split the image's height exactly, rather
+         than growing with the text areas' content. */
+      grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
+      grid-template-areas:
+        "image abstract"
+        "image lead"
+        "alt   .";
+    }
+
+    .post-editor-media:has(.post-editor-media-image) > div {
+      display: contents;
+    }
+
+    .post-editor-media .image-picker {
+      grid-area: image;
+      margin: 0;
+    }
+
+    .admin .post-editor-media .image-frame {
+      margin: 0;
+    }
+
+    .post-editor-media .image-alt {
+      grid-area: alt;
+    }
+
+    .post-editor-media .abstract-field {
+      grid-area: abstract;
+    }
+
+    .post-editor-media .lead-field {
+      grid-area: lead;
+    }
+
+    /* Each fills its half: the text area takes what the counter leaves. */
+    .post-editor-media :is(.abstract-field, .lead-field) {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .admin .post-editor-media :is(.abstract-field, .lead-field) > .field {
+      flex: 1 1 0;
+      min-height: 0;
+      margin: 0;
+    }
+
+    /* flex-basis 0 wins over the height text_fields.js sets to fit the
+       text: here the area keeps its half and scrolls if the text runs
+       longer. */
+    .post-editor-media :is(.abstract-field, .lead-field) textarea {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+
+    .admin .post-editor-media .char-counter {
+      margin: 0;
     }
   }
 

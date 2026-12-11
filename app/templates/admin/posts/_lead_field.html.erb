@@ -1,6 +1,8 @@
 <%# The lead: one paragraph of plain text, set like the published lead
     (.lead). It wraps on screen, but admin/text_fields.js keeps it on one
     line (Enter and pasted line breaks become spaces). Locals: form, errors. %>
+<div class="lead-field">
 <%= render "admin/shared/field", name: "lead", label: "Lead", value: form[:lead], errors:,
            textarea: true, rows: 1, bare: true, placeholder: "Lead", input_class: "lead",
            data: {single_line: "", autogrow: ""} %>
+</div>

@@ -32,7 +32,7 @@ class AdminPostFormLayoutTest < AdminRequestTest
       group.css("[name]:not([type=hidden])").map { _1["name"] }
     }
 
-    assert_equal [%w[title], %w[slug published_at language tags], %w[image image_alt abstract], %w[lead], %w[body]],
+    assert_equal [%w[title], %w[slug published_at language tags], %w[image image_alt abstract lead], %w[body]],
                  groups
     assert_empty form.css("hr"), "groups are set apart by space, not rules"
   end
@@ -70,10 +70,10 @@ class AdminPostFormLayoutTest < AdminRequestTest
     assert_equal "image_alt", picker.next_element.at_css("[name]")&.[]("name"), "the caption sits right below the image"
   end
 
-  test "the image and its description form one column, the abstract another" do
+  test "the image and its description form one column, the abstract and lead another" do
     media = form.at_css(".post-editor-media")
     assert_equal %w[image image_alt], media.css(".post-editor-media-image [name]").map { _1["name"] }
-    assert_equal %w[abstract], media.css(".post-editor-media-text [name]").map { _1["name"] }
+    assert_equal %w[abstract lead], media.css(".post-editor-media-text [name]").map { _1["name"] }
   end
 
   test "the alt text shows only with an image: the picker says whether there is one" do

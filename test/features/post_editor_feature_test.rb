@@ -149,7 +149,7 @@ class PostEditorFeatureTest < FeatureTest
     (({left, top, width, height}) => [left, top, width, height])(arguments[0].getBoundingClientRect())
   JS
 
-  test "spans the content area, with the abstract beside the image on wide screens" do
+  test "spans the content area, with the abstract and lead beside the image on wide screens" do
     content = box(".admin-content")
     form = box("main form")
     padding = page.evaluate_script("parseFloat(getComputedStyle(document.querySelector('.admin-content')).paddingLeft)")
@@ -160,6 +160,14 @@ class PostEditorFeatureTest < FeatureTest
     assert_operator image[0] + image[2], :<, abstract[0], "the abstract sits to the right of the image"
     assert_in_delta image[1], abstract[1], 8, "their tops line up"
     assert_operator image[2], :<, form[2] * 0.7, "the image takes only part of the width"
+
+    lead = box("#field-lead")
+    assert_operator image[0] + image[2], :<, lead[0], "the lead sits to the right of the image too"
+    assert_operator abstract[1] + abstract[3], :<, lead[1], "below the abstract"
+    [abstract, lead].each do |field|
+      assert_in_delta image[3] / 2, field[3], image[3] * 0.15, "each takes about half the image's height"
+    end
+    assert_in_delta image[1] + image[3], lead[1] + lead[3], 4, "together they end with the image"
   end
 
   test "stacks the abstract below the image on narrow screens" do
@@ -167,6 +175,7 @@ class PostEditorFeatureTest < FeatureTest
     image = box(".image-frame")
     abstract = box("#field-abstract")
     assert_operator image[1] + image[3], :<, abstract[1]
+    assert_operator abstract[1] + abstract[3], :<, box("#field-lead")[1]
   end
 
   test "the body opens in the editor and previews the rendered Markdown, read-only, in the same face" do

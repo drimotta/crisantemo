@@ -2,6 +2,7 @@
     summaries (.summary), with a count of the characters left that
     admin/text_fields.js keeps current. Locals: form, errors. %>
 <% max = Crisantemo::Content::PostEditor::MAX_ABSTRACT %>
+<div class="abstract-field">
 <%= render "admin/shared/field", name: "abstract", label: "Abstract", value: form[:abstract], errors:,
            textarea: true, rows: 2, maxlength: max, bare: true, placeholder: "Abstract", input_class: "summary",
            data: {autogrow: ""},
@@ -10,3 +11,4 @@
 <p class="char-counter" data-counter-for="field-abstract" data-max="<%= max %>">
   <%= max - form[:abstract].to_s.length %> characters left
 </p>
+</div>

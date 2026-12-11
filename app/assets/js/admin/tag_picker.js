@@ -166,7 +166,11 @@ function enhance(picker) {
     if (!response.ok) return;
     if ((await response.json()).includes(tag)) {
       existing.add(tag);
-      renderChips();
+      // Only that badge changes: re-rendering all of them would replace
+      // elements the admin may be about to click.
+      [...chips.children]
+        .find((chip) => chip.querySelector(".tag-chip-label").textContent === tag)
+        ?.classList.remove("is-new");
     }
   }
 

@@ -36,7 +36,7 @@ class SidebarOrderFeatureTest < FeatureTest
     assert_equal %w[languages links months tags search], shown_order
 
     # Drag Search's handle to the top edge of the first row.
-    row("search").find("[data-drag-handle]").drag_to(row("languages"), x: 20, y: 2, steps: 8)
+    row("search").find("[data-drag-handle]").drag_to(row("languages"), x: 20, y: 2, offset: :top, steps: 8)
     assert_equal %w[search languages links months tags], shown_order
     assert_selector "#sidebar-order-status", text: "Search moved to position 1 of 5."
 

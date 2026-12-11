@@ -61,27 +61,48 @@
 
   <fieldset>
     <legend>Sidebar</legend>
-    <p class="hint">Lower numbers come first. Unticked components are hidden.</p>
-    <table>
+    <%# Progressive enhancement (admin/sidebar_order.js): without scripts the
+        numbered positions order the components. With scripts the numbers
+        are hidden but still submitted, kept 1..n by the script, and the
+        drag handles and Move up / Move down buttons appear. %>
+    <p class="hint" id="sidebar-order-hint"
+       data-enhanced-hint="Drag a component by its handle, or use its Move up and Move down buttons. Switched-off components are hidden.">
+      Lower numbers come first. Switched-off components are hidden.
+    </p>
+    <table class="sidebar-order" data-sidebar-order aria-describedby="sidebar-order-hint">
       <caption class="sr-only">Sidebar components</caption>
-      <thead><tr><th scope="col">Component</th><th scope="col">Position</th><th scope="col">Shown</th></tr></thead>
+      <thead><tr><th scope="col">Component</th><th scope="col">Order</th><th scope="col">Shown</th></tr></thead>
       <tbody>
         <% form[:sidebar_components].each_with_index do |component, index| %>
           <% key = component[:key] %>
-          <tr>
-            <th scope="row"><%= key.capitalize %></th>
+          <% name = key.capitalize %>
+          <tr data-sidebar-row="<%= key %>" data-label="<%= name %>">
+            <th scope="row">
+              <%# Hidden from assistive tech: the move buttons are the accessible way to reorder. %>
+              <span class="drag-handle" data-drag-handle hidden aria-hidden="true">⠿</span>
+              <%= name %>
+            </th>
             <td>
-              <label class="sr-only" for="sidebar-<%= key %>-position">Position of <%= key %></label>
-              <input id="sidebar-<%= key %>-position" type="number" min="1" name="sidebar[<%= key %>][position]" value="<%= index + 1 %>">
+              <span class="sidebar-position" data-position-field>
+                <label class="sr-only" for="sidebar-<%= key %>-position">Position of <%= name %></label>
+                <input id="sidebar-<%= key %>-position" type="number" min="1" name="sidebar[<%= key %>][position]" value="<%= index + 1 %>">
+              </span>
+              <% [["up", "↑"], ["down", "↓"]].each do |direction, arrow| %>
+                <button type="button" class="button-ghost move-button" data-move="<%= direction %>" hidden>
+                  <span aria-hidden="true"><%= arrow %></span><span class="sr-only">Move <%= name %> <%= direction %></span>
+                </button>
+              <% end %>
             </td>
             <td>
-              <label class="sr-only" for="sidebar-<%= key %>-visible">Show <%= key %></label>
-              <input id="sidebar-<%= key %>-visible" type="checkbox" name="sidebar[<%= key %>][visible]" value="1" <%= "checked" if component[:visible] %>>
+              <label class="sr-only" for="sidebar-<%= key %>-visible">Show <%= name %></label>
+              <input id="sidebar-<%= key %>-visible" class="switch" type="checkbox" role="switch"
+                     name="sidebar[<%= key %>][visible]" value="1" <%= "checked" if component[:visible] %>>
             </td>
           </tr>
         <% end %>
       </tbody>
     </table>
+    <p id="sidebar-order-status" class="sr-only" role="status" aria-live="polite"></p>
   </fieldset>
 
   <p><button type="submit">Save settings</button></p>

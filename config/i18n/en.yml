@@ -1,3 +1,17 @@
-# Add your translations here. See https://hanakai.org/learn/hanami/i18n for details.
+# Interface strings for the public site. Content (posts, pages, tags) is
+# translated in the admin panel, not here.
 en:
-  hello: "Hello"
+  site:
+    title: "Crisantemo"
+  posts:
+    edited_on: "Edited on %{date}"
+    fallback_notice: "This post is not available in %{language}. Showing the English version."
+    tags: "Tags"
+  pagination:
+    label: "Pages"
+    next: "Older posts"
+    previous: "Newer posts"
+  date:
+    formats:
+      long: "%B %-d, %Y"
+    month_names: [~, January, February, March, April, May, June, July, August, September, October, November, December]

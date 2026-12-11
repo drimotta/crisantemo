@@ -2,6 +2,7 @@
 
 require "hanami"
 require "sequel"
+require_relative "../lib/crisantemo/web/language_suffix"
 
 # Store and read every timestamp in UTC. Scheduling compares publication
 # dates with the current time, so a local-time default would shift posts
@@ -10,5 +11,13 @@ Sequel.default_timezone = :utc
 
 module Crisantemo
   class App < Hanami::App
+    # Interface strings ship for these locales. A language enabled in the
+    # admin panel without its own file falls back to English strings.
+    config.i18n.available_locales = %i[en pt-br de]
+    config.i18n.fallbacks = true
+
+    # Must run before routing: it rewrites PATH_INFO to drop the language
+    # suffix (see Crisantemo::Web::LanguageSuffix).
+    config.middleware.use Crisantemo::Web::LanguageSuffix
   end
 end

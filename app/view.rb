@@ -4,6 +4,29 @@
 require "hanami/view"
 
 module Crisantemo
+  # Base view. Declares the values the layout needs, with defaults that
+  # page views override.
   class View < Hanami::View
+    # Page-specific part of the <title>; nil shows only the site title.
+    expose :page_title, layout: true do
+      nil
+    end
+
+    # Route path of the canonical URL (the mount path and language suffix
+    # are added by the layout).
+    expose :canonical_path, layout: true do
+      "/"
+    end
+
+    # Language of the canonical URL; differs from the interface language
+    # when a post falls back to English.
+    expose :canonical_language, layout: true do |context:|
+      context.language
+    end
+
+    # Query string appended to the canonical URL, such as "?page=2".
+    expose :canonical_query, layout: true do
+      nil
+    end
   end
 end

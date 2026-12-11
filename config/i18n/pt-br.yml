@@ -1,0 +1,15 @@
+pt-br:
+  site:
+    title: "Crisantemo"
+  posts:
+    edited_on: "Editado em %{date}"
+    fallback_notice: "Este post não está disponível em %{language}. Exibindo a versão em inglês."
+    tags: "Tags"
+  pagination:
+    label: "Páginas"
+    next: "Posts anteriores"
+    previous: "Posts mais recentes"
+  date:
+    formats:
+      long: "%-d de %B de %Y"
+    month_names: [~, janeiro, fevereiro, março, abril, maio, junho, julho, agosto, setembro, outubro, novembro, dezembro]

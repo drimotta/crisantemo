@@ -45,5 +45,11 @@ module Crisantemo
     expose :og_type, layout: true do
       "website"
     end
+
+    # The image link previews show, with its alt text: a post's image, nil
+    # elsewhere. A Content::PostImage::Image and a String.
+    expose :share_image, layout: true, decorate: false do
+      nil
+    end
   end
 end

@@ -47,6 +47,13 @@ module Crisantemo
         "#{request.env["SCRIPT_NAME"]}#{assets[name].url}"
       end
 
+      # @param path [String] an upload's path, e.g. Content::PostImage::Image#path
+      # @param absolute [Boolean] include the scheme and host (for og:image)
+      # @return [String] the upload's URL under the mount path
+      def upload_url(path, absolute: false)
+        "#{request.base_url if absolute}#{request.env["SCRIPT_NAME"]}#{path}"
+      end
+
       # @return [String] an absolute URL, for canonical and alternate links
       def localized_url(path, language: self.language)
         "#{request.base_url}#{localized_path(path, language:)}"

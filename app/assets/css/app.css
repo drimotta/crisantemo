@@ -143,6 +143,21 @@
     max-width: 100%;
     height: auto;
   }
+
+  /* A post's accompanying image (width and height attributes reserve its
+     space while it loads; these let it shrink to the column). */
+  .post-image {
+    margin-block: 1rem 1.5rem;
+  }
+  .post-image img,
+  main > article > img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+  main > article > img {
+    margin-block: 1.5rem 0.5rem;
+  }
   .body figcaption {
     font-size: 0.9rem;
     color: var(--color-muted);

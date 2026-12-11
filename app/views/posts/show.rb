@@ -15,6 +15,10 @@ module Crisantemo
           "article"
         end
 
+        expose :share_image, layout: true, decorate: false do |post|
+          [post.image, post.image_alt] if post.image
+        end
+
         # The URL readers share: this post in the current interface language.
         expose :share_url do |post, context:|
           context.localized_url("/#{post.slug}")

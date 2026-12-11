@@ -11,8 +11,9 @@ class AccessibilityFeatureTest < FeatureTest
   setup do
     create_language("en", name: "English")
     create_language("pt-br", name: "Português", position: 1)
-    create_post(slug: "hello", published_at: Time.utc(2026, 3, 14),
-                translations: {"en" => {title: "Hello", lead: "A lead.", body: "Some *text*.\n\n| a | b |\n|---|---|\n| 1 | 2 |"}},
+    create_post(slug: "hello", published_at: Time.utc(2026, 3, 14), image_data: stored_image_data,
+                translations: {"en" => {title: "Hello", image_alt: "A red square", lead: "A lead.",
+                                        body: "Some *text*.\n\n| a | b |\n|---|---|\n| 1 | 2 |"}},
                 tags: [{slug: "ruby", names: {"en" => "Ruby"}}])
     create_page(slug: "about", translations: {"en" => {title: "About", body: "Me."}})
     Hanami.app["auth.users"].create(display_name: "Ada", email: "ada@example.com", password: PASSWORD)

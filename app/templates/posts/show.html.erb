@@ -23,6 +23,13 @@
     <% end %>
   </header>
 
+  <% if post.image %>
+    <figure class="post-image">
+      <img src="<%= upload_url(post.image.path) %>" alt="<%= post.image_alt %>"
+           width="<%= post.image.width %>" height="<%= post.image.height %>">
+    </figure>
+  <% end %>
+
   <div class="body">
     <%= body_html %>
   </div>

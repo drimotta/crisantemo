@@ -95,6 +95,56 @@ class ReadingTest < RequestTest
     refute_includes last_response.body, "<script>alert"
   end
 
+  test "post opens with its image, sized, with the alt text in the language shown" do
+    create_post(slug: "hello", image_data: stored_image_data(width: 6, height: 4),
+                translations: {"en" => {image_alt: "A white chrysanthemum"},
+                               "pt-br" => {image_alt: "Um crisântemo branco"}})
+
+    get "/hello/pt-br"
+
+    image = html.at_css("main article figure.post-image img")
+    assert_match %r{\A/uploads/store/\h+\.png\z}, image["src"]
+    assert_equal "Um crisântemo branco", image["alt"]
+    assert_equal %w[6 4], [image["width"], image["height"]], "reserves its space while loading"
+  end
+
+  test "the app serves stored images, under the mount path too, and nothing else from the folder" do
+    create_post(slug: "hello", image_data: stored_image_data, translations: {"en" => {image_alt: "A flower"}})
+    get "/hello", {}, {"SCRIPT_NAME" => "/blog"}
+    src = html.at_css("main article figure.post-image img")["src"]
+    assert src.start_with?("/blog/uploads/store/"), src
+
+    get src.delete_prefix("/blog")
+    assert_equal 200, last_response.status
+    assert_equal "image/png", last_response.headers["content-type"]
+    assert_includes last_response.headers["cache-control"], "immutable"
+
+    get "/uploads/cache/anything.png"
+    assert_equal 404, last_response.status
+    get "/uploads/store/../../etc/passwd"
+    assert_equal 404, last_response.status
+  end
+
+  test "listings show each post's image without repeating its alt text" do
+    create_post(slug: "hello", image_data: stored_image_data, translations: {"en" => {image_alt: "A white chrysanthemum"}})
+
+    get "/"
+
+    image = html.at_css("main article img")
+    assert_match %r{\A/uploads/store/}, image["src"]
+    # The card's title already names the post; the image is decoration there.
+    assert_equal "", image["alt"]
+  end
+
+  test "posts saved before images were required still render" do
+    create_post(slug: "old")
+
+    get "/old"
+
+    assert_equal 200, last_response.status
+    assert_nil html.at_css("main figure.post-image")
+  end
+
   test "post uses its title in the page title" do
     create_post(slug: "hello", translations: {"en" => {title: "Hello & bye"}})
 

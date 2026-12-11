@@ -56,6 +56,17 @@ class SharingFeedsSeoTest < RequestTest
     assert_equal "summary", meta("twitter:card")
   end
 
+  test "a post with an image shares it as a large card" do
+    create_post(slug: "hello", image_data: stored_image_data,
+                translations: {"en" => {image_alt: "A white chrysanthemum"}})
+
+    get "/hello"
+
+    assert_match %r{\Ahttp://example\.org/uploads/store/\h+\.png\z}, meta("og:image")
+    assert_equal "A white chrysanthemum", meta("og:image:alt")
+    assert_equal "summary_large_image", meta("twitter:card")
+  end
+
   test "the description falls back to the first paragraph" do
     create_post(slug: "hello", translations: {"en" => {body: "# H\n\nFirst para.\n\nSecond."}})
 

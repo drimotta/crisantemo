@@ -6,9 +6,14 @@ module Crisantemo
       module Posts
         # Form for a new post.
         class New < Crisantemo::AdminView
-          include Deps["repos.settings_repo"]
+          include Deps["repos.settings_repo", "repos.language_repo"]
 
           expose :form, decorate: false
+
+          # Languages the first draft can be written in.
+          expose :languages, decorate: false do
+            language_repo.all.select(&:enabled)
+          end
 
           expose :time_zone do
             settings_repo.site.time_zone

@@ -46,6 +46,25 @@ class AdminPostsTest < AdminRequestTest
     assert_equal "true", html.at_css("input[name=slug]")["aria-invalid"]
   end
 
+  test "the new post form offers the enabled languages, the default one chosen" do
+    create_language("de", name: "Deutsch", enabled: false, position: 2)
+    admin_get "/admin/posts/new"
+
+    select = html.at_css("main form select[name=language]")
+    assert html.at_css("label[for='#{select["id"]}']"), "the language choice is labelled"
+    assert_equal [["en", "English"], ["pt-br", "Português"]], select.css("option").map { [_1["value"], _1.text.strip] }
+    assert_equal "en", select.at_css("option[selected]")["value"]
+  end
+
+  test "writes a new post in another language, keeping the choice when the form fails" do
+    create_via_form("language" => "pt-br", "title" => "")
+    assert_equal 422, last_response.status
+    assert_equal "pt-br", html.at_css("select[name=language] option[selected]")["value"]
+
+    submit_form("main form", "title" => "Olá")
+    assert_equal ["pt-br"], admin_posts.find(post_id).translations.keys
+  end
+
   test "the new post form uploads the accompanying image and asks for its alt text" do
     admin_get "/admin/posts/new"
 

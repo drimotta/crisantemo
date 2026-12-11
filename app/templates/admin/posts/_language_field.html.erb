@@ -1,0 +1,20 @@
+<%# The language a new post's first draft is written in.
+    Locals: form (:language holds the chosen code), errors, languages
+    (the enabled ones). The default language is preselected; others are
+    allowed, and readers of the remaining languages then get the post as
+    a fallback. %>
+<% messages = Array((errors || {})[:language]) %>
+<p class="field">
+  <label for="field-language">Language</label>
+  <span class="hint" id="field-language-hint">The language of this first draft. Add translations from the post's page.</span>
+  <select id="field-language" name="language"
+          aria-describedby="field-language-hint<%= " field-language-error" unless messages.empty? %>"
+          <%= %(aria-invalid="true").html_safe unless messages.empty? %>>
+    <% languages.each do |lang| %>
+      <option value="<%= lang.code %>" <%= "selected" if lang.code == form[:language] %>><%= lang.name %></option>
+    <% end %>
+  </select>
+  <% unless messages.empty? %>
+    <span class="error" id="field-language-error">Language <%= messages.join(", ") %>.</span>
+  <% end %>
+</p>

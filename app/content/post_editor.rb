@@ -153,6 +153,14 @@ module Crisantemo
         latest = db[:post_versions].where(post_translation_id: translation[:id]).order(Sequel.desc(:id)).first
         return Success(latest[:id]) if translation[:published_version_id] == latest[:id]
 
+        # A version published before (the post was unpublished since) goes
+        # back up as it was: restamping it would count as a new edit and
+        # show an "edited on" note for unchanged text.
+        if latest[:published_at]
+          db[:post_translations].where(id: translation[:id]).update(published_version_id: latest[:id])
+          return Success(latest[:id])
+        end
+
         db.transaction do
           db[:post_versions].where(id: latest[:id]).update(published_at: clock.call, minor:)
           db[:post_translations].where(id: translation[:id]).update(published_version_id: latest[:id])

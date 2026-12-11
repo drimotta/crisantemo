@@ -1,0 +1,10 @@
+<h1>New tag</h1>
+
+<form method="post" action="<%= request.env["SCRIPT_NAME"] %>/admin/tags" class="admin-form" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+  <%= render "admin/shared/error_summary", errors: %>
+  <%= render "admin/shared/field", name: "slug", label: "Slug", value: form[:slug], errors:, required: true,
+             hint: "The same in every language, e.g. ruby." %>
+  <%= render "admin/tags/names", form:, errors:, languages: %>
+  <p><button type="submit">Create</button></p>
+</form>

@@ -1,0 +1,33 @@
+<% base = "#{request.env["SCRIPT_NAME"]}/admin/tags/#{current_tag.id}" %>
+<p><a href="<%= request.env["SCRIPT_NAME"] %>/admin/tags">← Tags</a></p>
+<h1>Tag: <%= current_tag.slug %></h1>
+<p><%= current_tag.post_count %> post(s).</p>
+
+<section aria-labelledby="rename-heading">
+  <h2 id="rename-heading">Names</h2>
+  <form method="post" action="<%= base %>" class="admin-form" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+    <%= render "admin/shared/error_summary", errors: %>
+    <%= render "admin/tags/names", form:, errors:, languages: %>
+    <p><button type="submit">Save</button></p>
+  </form>
+</section>
+
+<% unless others.empty? %>
+  <section aria-labelledby="merge-heading">
+    <h2 id="merge-heading">Merge into another tag</h2>
+    <p>Its posts move to the chosen tag, this tag is deleted, and its URL redirects there.</p>
+    <form method="post" action="<%= base %>/merge" class="admin-form">
+      <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+      <p class="field">
+        <label for="merge-into">Merge into</label>
+        <select id="merge-into" name="into">
+          <% others.each do |other| %>
+            <option value="<%= other.id %>"><%= other.slug %></option>
+          <% end %>
+        </select>
+      </p>
+      <p><button type="submit">Merge</button></p>
+    </form>
+  </section>
+<% end %>

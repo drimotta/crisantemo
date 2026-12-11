@@ -1,0 +1,20 @@
+<% base = "#{request.env["SCRIPT_NAME"]}/admin/tags" %>
+<h1>Tags</h1>
+
+<p><a href="<%= base %>/new">New tag</a></p>
+
+<table>
+  <caption class="sr-only">Tags by slug</caption>
+  <thead>
+    <tr><th scope="col">Slug</th><th scope="col">Names</th><th scope="col">Posts</th></tr>
+  </thead>
+  <tbody>
+    <% tags.each do |tag| %>
+      <tr>
+        <td><a href="<%= base %>/<%= tag.id %>/edit"><%= tag.slug %></a></td>
+        <td><%= tag.names.map { |code, name| "#{code}: #{name}" }.join(" · ") %></td>
+        <td><%= tag.post_count %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

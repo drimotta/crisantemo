@@ -35,6 +35,13 @@ module Crisantemo
     post "/admin/posts/:id/:language", to: "admin.translations.save"
     post "/admin/posts/:id/:language/publish", to: "admin.translations.publish"
     get "/admin/posts/:id/:language/preview", to: "admin.translations.preview"
+    get "/admin/tags", to: "admin.tags.index"
+    get "/admin/tags/new", to: "admin.tags.new"
+    post "/admin/tags", to: "admin.tags.create"
+    get "/admin/tags/:id/edit", to: "admin.tags.edit"
+    post "/admin/tags/:id", to: "admin.tags.update"
+    post "/admin/tags/:id/merge", to: "admin.tags.merge"
+
     get "/admin/versions/:id", to: "admin.versions.show"
     post "/admin/versions/:id/restore", to: "admin.versions.restore"
 

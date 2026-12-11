@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Admin area: its own palette and components (see admin.css). */
+@import "./admin.css";
 
 /* Tailwind scans the templates for class names. */
 @source "../../templates";
@@ -236,90 +238,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: 1rem;
-  }
-
-  /* --- admin --- */
-
-  .admin-nav {
-    list-style: none;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-  }
-
-  .admin-form {
-    max-width: 60rem;
-  }
-
-  .admin-form .field,
-  fieldset .field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    margin-block: 1rem;
-  }
-
-  .admin input:not([type="checkbox"]):not([type="hidden"]),
-  .admin select,
-  .admin textarea {
-    border: 1px solid currentColor;
-    padding: 0.4rem 0.5rem;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-  }
-
-  .admin textarea {
-    font-family: ui-monospace, monospace;
-  }
-
-  .admin button {
-    border: 2px solid currentColor;
-    padding: 0.3rem 0.9rem;
-    font-weight: 600;
-  }
-
-  .admin fieldset {
-    border: 1px solid currentColor;
-    padding: 0.5rem 1rem;
-    margin-block: 1.5rem;
-  }
-
-  .admin table {
-    border-collapse: collapse;
-    margin-block: 1rem;
-  }
-  .admin th,
-  .admin td {
-    border-bottom: 1px solid currentColor;
-    padding: 0.4rem 0.75rem;
-    text-align: start;
-    vertical-align: top;
-  }
-
-  .hint {
-    color: var(--color-muted);
-    font-size: 0.9rem;
-    @variant dark {
-      color: var(--color-muted-dark);
-    }
-  }
-
-  .error {
-    font-weight: 600;
-    color: #a11a1a;
-    @variant dark {
-      color: #ffb3a8;
-    }
-  }
-
-  .badge {
-    border: 1px solid currentColor;
-    border-radius: 0.25rem;
-    padding: 0 0.35rem;
-    font-size: 0.8rem;
-    margin-inline-start: 0.5rem;
   }
 
   form.inline {

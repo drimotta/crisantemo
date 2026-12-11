@@ -38,9 +38,9 @@ class AccessibilityFeatureTest < FeatureTest
     check_both_themes
   end
 
-  test "admin pages are accessible" do
+  test "admin pages are accessible in light and dark mode" do
     visit "/admin/sign-in"
-    assert_accessible
+    check_both_themes
     fill_in "Email", with: "ada@example.com"
     fill_in "Password", with: PASSWORD
     click_button "Sign in"
@@ -55,7 +55,7 @@ class AccessibilityFeatureTest < FeatureTest
      "/admin/settings", "/admin/settings/languages", "/admin/settings/links/footer",
      "/admin/users", "/admin/users/new"].each do |path|
       visit path
-      assert_accessible
+      check_both_themes
     end
   end
 end

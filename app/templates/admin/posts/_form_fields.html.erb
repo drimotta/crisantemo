@@ -1,0 +1,28 @@
+<%# The post editor's fields, shared by the new post form and the post
+    edit page. Groups follow the published post: title / slug, date and
+    tags / image and its description, the abstract and lead / body.
+    Locals: form, errors, time_zone, languages (the enabled languages to
+    choose the first draft's from; nil leaves the choice out, as when
+    editing), current_image (Content::PostImage::Image or nil). %>
+<div class="post-editor-group">
+  <%= render "admin/editor/title_field", form:, errors: %>
+</div>
+<div class="post-editor-group">
+  <%= render "admin/posts/meta_fields", form:, errors:, time_zone:, languages: %>
+</div>
+<%# The abstract and lead beside the image on wide forms, each half its
+    height, below it on narrow ones (admin.css), so the image doesn't
+    take the whole width. %>
+<div class="post-editor-group post-editor-media">
+  <div class="post-editor-media-image">
+    <%= render "admin/posts/image_field", form:, errors:, current_image: %>
+    <%= render "admin/posts/image_alt_field", form:, errors: %>
+  </div>
+  <div class="post-editor-media-text">
+    <%= render "admin/posts/abstract_field", form:, errors: %>
+    <%= render "admin/editor/lead_field", form:, errors: %>
+  </div>
+</div>
+<div class="post-editor-group">
+  <%= render "admin/editor/body_field", form:, errors: %>
+</div>

@@ -187,6 +187,36 @@ class AdminSettingsTest < AdminRequestTest
     assert_equal 422, last_response.status
   end
 
+  test "each language's name is a labelled field in the languages list" do
+    admin_get "/admin/settings/languages"
+
+    field = html.at_css("[data-reorder-item] input[type=text][name='languages[pt-br][name]']")
+    assert_equal "Português", field&.[]("value")
+    assert_equal "Name of Português", html.at_css("label[for='#{field["id"]}']")&.text&.strip
+    assert field.key?("required")
+  end
+
+  test "renames a language" do
+    admin_get "/admin/settings/languages"
+    submit_form("form[action='/admin/settings/languages']", "languages[pt-br][name]" => "Português (Brasil)")
+
+    assert_equal 302, last_response.status
+    assert_equal "Português (Brasil)", languages.find { _1.code == "pt-br" }.name
+  end
+
+  test "a blank language name is refused, keeping what was typed and saving nothing" do
+    admin_get "/admin/settings/languages"
+    submit_form("form[action='/admin/settings/languages']", "languages[pt-br][name]" => "",
+                                                            "languages[en][name]" => "Inglês")
+
+    assert_equal 422, last_response.status
+    assert_includes html.at_css("[role=alert]").text, "Name of Português must be filled"
+    blank = html.at_css("input[name='languages[pt-br][name]']")
+    assert_equal "true", blank["aria-invalid"]
+    assert_equal "Inglês", html.at_css("input[name='languages[en][name]']")["value"]
+    assert_equal %w[English Português], languages.map(&:name)
+  end
+
   test "edits sidebar and footer links" do
     page_id = create_page(slug: "about", translations: {"en" => {title: "About"}})
 

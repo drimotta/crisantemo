@@ -29,14 +29,10 @@
     <meta property="og:type" content="<%= og_type %>">
     <meta property="og:locale" content="<%= canonical_language %>">
     <meta name="twitter:card" content="summary">
-    <% if site.favicon_url %>
-      <link rel="icon" href="<%= site.favicon_url %>">
-    <% else %>
-      <%= favicon_tag %>
-    <% end %>
+    <link rel="icon" href="<%= site.favicon_url || mounted_asset_url("favicon.ico") %>">
     <%# Applies the saved theme before first paint; external so the CSP needs no unsafe-inline. %>
-    <%= javascript_tag "theme/app" %>
-    <%= stylesheet_tag "app" %>
+    <script src="<%= mounted_asset_url("theme/app.js") %>"></script>
+    <link rel="stylesheet" href="<%= mounted_asset_url("app.css") %>">
   </head>
   <body class="bg-paper text-ink dark:bg-ink dark:text-paper">
     <a class="skip-link" href="#content"><%= t("layout.skip_to_content") %></a>
@@ -71,6 +67,6 @@
       </footer>
     </div>
 
-    <%= javascript_tag "app" %>
+    <script src="<%= mounted_asset_url("app.js") %>"></script>
   </body>
 </html>

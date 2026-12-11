@@ -117,6 +117,15 @@ class LayoutTest < RequestTest
     assert theme.key?("hidden"), "the theme toggle only appears when scripts run"
   end
 
+  test "asset URLs include the mount path" do
+    get "/", {}, {"SCRIPT_NAME" => "/blog"}
+
+    urls = html.css("script[src]").map { _1["src"] } +
+           html.css("link[rel=stylesheet], link[rel~=icon]").map { _1["href"] }
+    refute_empty urls
+    urls.each { assert _1.start_with?("/blog/assets/"), _1 }
+  end
+
   test "loads every script from a file, never inline" do
     get "/"
 

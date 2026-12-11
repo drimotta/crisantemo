@@ -38,6 +38,15 @@ module Crisantemo
         Web::Paths.localized(path, language:, script_name: request.env["SCRIPT_NAME"].to_s)
       end
 
+      # Hanami's asset tags ignore SCRIPT_NAME; this keeps assets working
+      # when the HTTP server mounts the app under a path.
+      #
+      # @param name [String] an asset name, e.g. "app.css" or "theme/app.js"
+      # @return [String] the asset's URL under the mount path
+      def mounted_asset_url(name)
+        "#{request.env["SCRIPT_NAME"]}#{assets[name].url}"
+      end
+
       # @return [String] an absolute URL, for canonical and alternate links
       def localized_url(path, language: self.language)
         "#{request.base_url}#{localized_path(path, language:)}"

@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title><%= page_title %> · Crisantemo admin</title>
-    <%= javascript_tag "theme/app" %>
-    <%= stylesheet_tag "app" %>
+    <script src="<%= mounted_asset_url("theme/app.js") %>"></script>
+    <link rel="stylesheet" href="<%= mounted_asset_url("app.css") %>">
   </head>
   <body class="admin">
     <a class="skip-link" href="#content">Skip to content</a>

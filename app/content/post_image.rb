@@ -36,18 +36,23 @@ module Crisantemo
       end
 
       # The attacher for a submitted form: the post's image, replaced by a
-      # newly chosen file or by the one kept from a failed save.
+      # newly chosen file or by the one kept from a failed save, or
+      # emptied when the admin asked to remove it. A chosen file wins over
+      # removal: it is the newer intent.
       #
       # @param data [String, nil] the post's current posts.image_data
       # @param upload [Hash, nil] the file field, as Rack parses it
       # @param cached [String, nil] the hidden image_cache field
+      # @param remove [Boolean] the "Remove the image" checkbox
       # @return [PostImageUploader::Attacher]
-      def from_form(data, upload:, cached:)
+      def from_form(data, upload:, cached:, remove: false)
         attacher = attacher(data)
         if upload.is_a?(Hash) && upload[:tempfile]
           attacher.assign(upload)
         elsif !cached.to_s.empty?
           assign_cached(attacher, cached)
+        elsif remove
+          attacher.attach(nil)
         end
         attacher
       end

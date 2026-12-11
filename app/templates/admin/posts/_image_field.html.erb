@@ -1,9 +1,8 @@
-<%# The post's accompanying image: a file upload.
+<%# The post's optional image: a file upload.
     Locals: form (with :image_cache and :image_filename when a file waits
     from a failed save), errors, current_image (Content::PostImage::Image
-    or nil). A new file is required unless the post already has an image
-    or one is waiting; a waiting file travels in a hidden field, so it
-    needn't be chosen again. %>
+    or nil). A waiting file travels in a hidden field, so it needn't be
+    chosen again. A post with an image offers to remove it. %>
 <% pending = !form[:image_cache].to_s.empty? %>
 <% if current_image %>
   <figure class="image-preview">
@@ -11,6 +10,10 @@
          width="<%= current_image.width %>" height="<%= current_image.height %>">
     <figcaption>Current image<%= ": #{current_image.filename}" if current_image.filename %></figcaption>
   </figure>
+  <p class="field">
+    <input type="checkbox" id="field-remove-image" name="remove_image" value="1">
+    <label for="field-remove-image">Remove the image</label>
+  </p>
 <% end %>
 <% if pending %>
   <input type="hidden" name="image_cache" value="<%= form[:image_cache] %>">
@@ -18,6 +21,6 @@
 <% end %>
 <%= render "admin/shared/field", name: "image", label: current_image || pending ? "Replace image" : "Image",
            type: "file", accept: Crisantemo::PostImageUploader::TYPES.keys.join(","), value: nil, errors:,
-           required: !(current_image || pending),
-           hint: "#{Crisantemo::PostImageUploader::FORMAT_NAMES}, up to " \
-                 "#{Crisantemo::PostImageUploader::MAX_SIZE / 1024 / 1024} MB. Shown above the post and in listings." %>
+           hint: "Optional. #{Crisantemo::PostImageUploader::FORMAT_NAMES}, up to " \
+                 "#{Crisantemo::PostImageUploader::MAX_SIZE / 1024 / 1024} MB. " \
+                 "Shown below the title and date, on the post and in listings." %>

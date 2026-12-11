@@ -65,24 +65,30 @@ class AdminPostsTest < AdminRequestTest
     assert_equal ["pt-br"], admin_posts.find(post_id).translations.keys
   end
 
-  test "the new post form uploads the accompanying image and asks for its alt text" do
+  test "the new post form offers an optional image and its alt text" do
     admin_get "/admin/posts/new"
 
     form = html.at_css("main form")
     assert_equal "multipart/form-data", form["enctype"]
     file = form.at_css("input[type=file][name=image]")
-    assert file.key?("required"), "the image is required"
+    refute file.key?("required"), "the image is optional"
     assert_equal "image/jpeg,image/png,image/webp,image/avif,image/gif", file["accept"]
     alt = form.at_css("input[name=image_alt]")
-    assert alt.key?("required")
+    refute alt.key?("required"), "alt text is needed only with an image"
     [file, alt].each { assert html.at_css("label[for='#{_1["id"]}']"), "#{_1["name"]} needs a label" }
   end
 
-  test "refuses a post without an image, keeping the other input" do
+  test "saves a post without an image" do
     create_via_form("image" => nil, "image_alt" => "")
 
+    assert_equal 302, last_response.status
+    assert_nil admin_posts.find(post_id).image_data
+  end
+
+  test "refuses an image without alt text, keeping the other input" do
+    create_via_form("image_alt" => "")
+
     assert_equal 422, last_response.status
-    assert_equal "true", html.at_css("input[name=image]")["aria-invalid"]
     assert_equal "true", html.at_css("input[name=image_alt]")["aria-invalid"]
     assert_equal "Hello", html.at_css("input[name=title]")["value"]
   end
@@ -121,6 +127,22 @@ class AdminPostsTest < AdminRequestTest
     admin_get "/admin/posts/#{id}"
     submit_form("form[action='/admin/posts/#{id}']", "image" => uploaded_png(width: 2, height: 2))
     refute_equal first, image_path(id)
+  end
+
+  test "the post page removes the image" do
+    create_via_form
+    id = post_id
+
+    admin_get "/admin/posts/#{id}"
+    remove = html.at_css("input[type=checkbox][name=remove_image]")
+    assert remove, "offers to remove the image"
+    assert html.at_css("label[for='#{remove["id"]}']"), "the checkbox needs a label"
+    submit_form("form[action='/admin/posts/#{id}']", "remove_image" => "1")
+
+    assert_equal 302, last_response.status
+    assert_nil admin_posts.find(id).image_data
+    admin_get "/admin/posts/#{id}"
+    refute html.at_css("input[name=remove_image]"), "nothing left to remove"
   end
 
   test "the translation form keeps the alt text of the latest version" do

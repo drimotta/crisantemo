@@ -18,15 +18,18 @@ module ContentFactory
   # Creates a post with translations, tags and a current slug.
   #
   # @param translations [Hash{String => Hash}] language code => attributes:
-  #   :title, :abstract, :lead, :body, :published (default true),
+  #   :title, :abstract, :lead, :body, :image_alt, :published (default true),
   #   and :edits, a list of later versions ({body:, minor:, published_at:})
   # @param tags [Array<String, Hash>] tag slugs, or {slug:, names: {code => name}}
   # @param old_slugs [Array<String>] earlier slugs that should redirect
+  # @param image_data [String, nil] Shrine JSON for the image (see
+  #   UploadHelpers#stored_image_data); nil builds a post
+  #   saved before images were required
   # @return [Integer] the post id
   def create_post(slug:, published_at: Time.utc(2026, 1, 1), deleted_at: nil,
-                  translations: {"en" => {}}, tags: [], old_slugs: [])
+                  translations: {"en" => {}}, tags: [], old_slugs: [], image_data: nil)
     now = Time.now.utc
-    post_id = relation(:posts).insert(published_at:, deleted_at:, created_at: now, updated_at: now)
+    post_id = relation(:posts).insert(published_at:, deleted_at:, image_data:, created_at: now, updated_at: now)
 
     relation(:slugs).insert(slug:, post_id:, current: true)
     old_slugs.each { relation(:slugs).insert(slug: _1, post_id:, current: false) }
@@ -74,6 +77,7 @@ module ContentFactory
       abstract: attrs[:abstract],
       lead: attrs[:lead],
       body: attrs.fetch(:body, "Body #{code}."),
+      image_alt: attrs[:image_alt],
       created_at: published_at,
       published_at: (published ? published_at : nil)
     )

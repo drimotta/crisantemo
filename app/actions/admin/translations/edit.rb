@@ -21,7 +21,7 @@ module Crisantemo
             response[:language] = language
             response[:translation] = translation
             response[:form] = {
-              title: latest&.title.to_s, abstract: latest&.abstract.to_s,
+              title: latest&.title.to_s, image_alt: latest&.image_alt.to_s, abstract: latest&.abstract.to_s,
               lead: latest&.lead.to_s, body: latest&.body.to_s
             }
           end

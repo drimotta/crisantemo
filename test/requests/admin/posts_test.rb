@@ -16,8 +16,12 @@ class AdminPostsTest < AdminRequestTest
   def create_via_form(slug: "hello", published_at: "2026-03-01T10:00", **fields)
     admin_get "/admin/posts/new"
     submit_form("main form", {"slug" => slug, "published_at" => published_at, "tags" => "ruby",
-                              "title" => "Hello", "lead" => "Lead.", "body" => "Body."}.merge(fields))
+                              "title" => "Hello", "lead" => "Lead.", "body" => "Body.",
+                              "image" => uploaded_png,
+                              "image_alt" => "A white chrysanthemum"}.merge(fields))
   end
+
+  def image_path(id) = Hanami.app["content.post_image"].image(admin_posts.find(id).image_data).path
 
   def post_id = URI(last_response.headers["location"]).path[%r{/admin/posts/(\d+)}, 1].to_i
 
@@ -40,6 +44,71 @@ class AdminPostsTest < AdminRequestTest
     assert_equal "Bad Slug", html.at_css("input[name=slug]")["value"]
     assert_includes html.at_css("textarea[name=body]").text, "evil.example"
     assert_equal "true", html.at_css("input[name=slug]")["aria-invalid"]
+  end
+
+  test "the new post form uploads the accompanying image and asks for its alt text" do
+    admin_get "/admin/posts/new"
+
+    form = html.at_css("main form")
+    assert_equal "multipart/form-data", form["enctype"]
+    file = form.at_css("input[type=file][name=image]")
+    assert file.key?("required"), "the image is required"
+    assert_equal "image/jpeg,image/png,image/webp,image/avif,image/gif", file["accept"]
+    alt = form.at_css("input[name=image_alt]")
+    assert alt.key?("required")
+    [file, alt].each { assert html.at_css("label[for='#{_1["id"]}']"), "#{_1["name"]} needs a label" }
+  end
+
+  test "refuses a post without an image, keeping the other input" do
+    create_via_form("image" => nil, "image_alt" => "")
+
+    assert_equal 422, last_response.status
+    assert_equal "true", html.at_css("input[name=image]")["aria-invalid"]
+    assert_equal "true", html.at_css("input[name=image_alt]")["aria-invalid"]
+    assert_equal "Hello", html.at_css("input[name=title]")["value"]
+  end
+
+  test "refuses files that are not images" do
+    create_via_form("image" => uploaded_fake_png)
+
+    assert_equal 422, last_response.status
+    assert_includes html.at_css("[role=alert]").text, "JPEG, PNG, WebP, AVIF or GIF"
+  end
+
+  test "keeps an uploaded image when another field fails, so it needn't be chosen again" do
+    create_via_form(title: "")
+    assert_equal 422, last_response.status
+    kept = html.at_css("input[type=hidden][name=image_cache]")["value"]
+    refute_empty kept
+    assert_includes html.at_css("main form").text, "flower-4x3.png", "names the kept file"
+
+    submit_form("main form", "title" => "Hello")
+    assert_equal 302, last_response.status
+    assert_match %r{\A/uploads/store/}, image_path(post_id)
+  end
+
+  test "the post page replaces the image, or keeps it when no file is chosen" do
+    create_via_form
+    id = post_id
+    first = image_path(id)
+
+    admin_get "/admin/posts/#{id}"
+    assert_equal "multipart/form-data", html.at_css("form[action='/admin/posts/#{id}']")["enctype"]
+    assert html.at_css("main img[src='#{first}']"), "shows the current image"
+    refute html.at_css("input[name=image]").key?("required"), "a new file is optional once there is one"
+    submit_form("form[action='/admin/posts/#{id}']", "tags" => "web")
+    assert_equal first, image_path(id)
+
+    admin_get "/admin/posts/#{id}"
+    submit_form("form[action='/admin/posts/#{id}']", "image" => uploaded_png(width: 2, height: 2))
+    refute_equal first, image_path(id)
+  end
+
+  test "the translation form keeps the alt text of the latest version" do
+    create_via_form
+    admin_get "/admin/posts/#{post_id}/en"
+
+    assert_equal "A white chrysanthemum", html.at_css("input[name=image_alt]")["value"]
   end
 
   test "lists posts with each translation's state" do
@@ -78,7 +147,8 @@ class AdminPostsTest < AdminRequestTest
     assert html.at_css("a[href='/admin/posts/#{id}/pt-br']"), "offers missing languages"
 
     admin_get "/admin/posts/#{id}/pt-br"
-    submit_form("form[action='/admin/posts/#{id}/pt-br']", "title" => "Olá", "body" => "Corpo.")
+    submit_form("form[action='/admin/posts/#{id}/pt-br']", "title" => "Olá", "body" => "Corpo.",
+                                                               "image_alt" => "Um crisântemo branco")
     assert_equal :draft, admin_posts.find(id).translations["pt-br"].state
   end
 

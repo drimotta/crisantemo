@@ -7,7 +7,7 @@ module Crisantemo
     class AdminPostRepo < Crisantemo::DB::Repo
       # One saved version of a translation.
       Version = Data.define(:id, :translation_id, :language, :post_id, :title, :abstract, :lead,
-                            :body, :minor, :created_at, :published_at, :user_id, :user_name)
+                            :body, :image_alt, :minor, :created_at, :published_at, :user_id, :user_name)
 
       # A translation and its history (newest version first).
       #
@@ -21,8 +21,11 @@ module Crisantemo
         def published = versions.find { _1.id == published_version_id }
       end
 
-      # A post with its translations by language code.
-      Detail = Data.define(:id, :slug, :old_slugs, :published_at, :deleted_at, :tags, :translations) do
+      # A post with its translations by language code. `image_data` is
+      # Shrine's JSON (see Content::PostImage), nil for posts saved before
+      # images were required.
+      Detail = Data.define(:id, :slug, :old_slugs, :published_at, :deleted_at, :image_data, :tags,
+                           :translations) do
         def deleted? = !deleted_at.nil?
       end
 
@@ -48,7 +51,7 @@ module Crisantemo
         Detail.new(
           id:, slug: slugs.find { _1[:current] }&.fetch(:slug),
           old_slugs: slugs.reject { _1[:current] }.map { _1[:slug] },
-          published_at: post[:published_at], deleted_at: post[:deleted_at],
+          published_at: post[:published_at], deleted_at: post[:deleted_at], image_data: post[:image_data],
           tags: db[:post_tags].join(:tags, {id: :tag_id}).where(post_id: id).order(:slug).select_map(:slug),
           translations: translations(id)
         )
@@ -94,7 +97,7 @@ module Crisantemo
       def to_version(row)
         Version.new(id: row[:id], translation_id: row[:post_translation_id], language: row[:language_code],
                     post_id: row[:post_id], title: row[:title], abstract: row[:abstract], lead: row[:lead],
-                    body: row[:body], minor: row[:minor], created_at: row[:created_at],
+                    body: row[:body], image_alt: row[:image_alt], minor: row[:minor], created_at: row[:created_at],
                     published_at: row[:published_at], user_id: row[:user_id], user_name: row[:user_name])
       end
     end

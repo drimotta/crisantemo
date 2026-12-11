@@ -28,9 +28,24 @@ class PostEditorTest < DBTest
   def post_repo = Hanami.app["repos.post_repo"]
   def find(slug, language: "en", now: NOW) = post_repo.find_public(slug:, language:, now:)
 
+  def post_image = Hanami.app["content.post_image"]
+
+  # An attacher holding a newly chosen file, as the admin action builds it.
+  def new_image(path = UploadHelpers.png) = post_image.attacher.tap { _1.assign(File.open(path, "rb")) }
+
+  # An attacher holding the post's saved image.
+  def current_image(id) = post_image.attacher(Hanami.app["repos.admin_post_repo"].find(id).image_data)
+
+  def admin_image_path(id) = post_image.image(Hanami.app["repos.admin_post_repo"].find(id).image_data).path
+
   def create(**overrides)
     @editor.create(slug: "hello", published_at: Time.utc(2026, 5, 1), tags: "ruby, web", user_id: @user_id,
-                   title: "Hello", abstract: "", lead: "Lead.", body: "Body.", **overrides)
+                   title: "Hello", abstract: "", lead: "Lead.", body: "Body.",
+                   image: new_image, image_alt: "A white chrysanthemum", **overrides)
+  end
+
+  def update(id, slug: "hello", **overrides)
+    @editor.update(id, slug:, published_at: Time.utc(2026, 5, 1), tags: "ruby", **overrides)
   end
 
   test "creates a post as an English draft with a first version" do
@@ -56,6 +71,64 @@ class PostEditorTest < DBTest
     assert_equal 2, result.failure[:body].size, "https and alt text problems"
   end
 
+  test "a post needs an accompanying image with alt text" do
+    result = create(image: post_image.attacher, image_alt: "")
+
+    assert result.failure?
+    assert_equal ["must be attached"], result.failure[:image]
+    assert_equal ["must be filled"], result.failure[:image_alt]
+  end
+
+  test "the image must really be a picture, whatever its name says" do
+    problems = create(image: new_image(UploadHelpers.fake_png)).failure[:image]
+
+    assert_equal 1, problems.size
+    assert_includes problems.first, "JPEG, PNG, WebP, AVIF or GIF"
+  end
+
+  test "the image is stored with its size, and readers get the alt text of the translation shown" do
+    id = create(image: new_image(UploadHelpers.png(width: 6, height: 4))).value!
+    @editor.publish(id, language: "en")
+    @editor.save_translation(id, language: "pt-br", title: "Olá", image_alt: "Um crisântemo branco",
+                                 abstract: "", lead: "", body: "Corpo.", user_id: @user_id)
+    @editor.publish(id, language: "pt-br")
+
+    image = find("hello").image
+    assert_match %r{\A/uploads/store/\h+\.png\z}, image.path
+    assert_equal [6, 4], [image.width, image.height]
+    assert File.file?(File.join(ENV.fetch("UPLOADS_DIR"), image.path.delete_prefix("/uploads"))), "stored on disk"
+    assert_equal "A white chrysanthemum", find("hello").image_alt
+    assert_equal "Um crisântemo branco", find("hello", language: "pt-br").image_alt
+    entry = post_repo.listing(language: "pt-br", now: NOW, page: 1).entries.first
+    assert_equal [image.path, "Um crisântemo branco"], [entry.image.path, entry.image_alt]
+  end
+
+  test "every translation version needs its alt text" do
+    id = create.value!
+
+    result = @editor.save_translation(id, language: "pt-br", title: "Olá", image_alt: " ", abstract: "",
+                                          lead: "", body: "Corpo.", user_id: @user_id)
+    assert_equal ["must be filled"], result.failure[:image_alt]
+  end
+
+  test "updating the post keeps the image, or replaces it and deletes the old file" do
+    id = create.value!
+    old_path = admin_image_path(id)
+
+    assert update(id, image: current_image(id)).success?
+    assert_equal old_path, admin_image_path(id), "no new file keeps the image"
+
+    assert update(id, image: current_image(id).tap { _1.assign(File.open(UploadHelpers.png(width: 2, height: 2), "rb")) }).success?
+    refute_equal old_path, admin_image_path(id)
+    refute File.exist?(File.join(ENV.fetch("UPLOADS_DIR"), old_path.delete_prefix("/uploads"))), "the old file is deleted"
+  end
+
+  test "a post saved before images were required gets one on its next update" do
+    id = create_post(slug: "old", published_at: Time.utc(2026, 5, 1))
+
+    assert_equal ["must be attached"], update(id, slug: "old", image: current_image(id)).failure[:image]
+  end
+
   test "publishes the latest version" do
     id = create.value!
 
@@ -71,7 +144,7 @@ class PostEditorTest < DBTest
     @editor.publish(id, language: "en")
     @clock.now = NOW + 86_400
 
-    @editor.save_translation(id, language: "en", title: "Hello", abstract: "", lead: "", body: "Changed.", user_id: @user_id)
+    @editor.save_translation(id, language: "en", title: "Hello", image_alt: "Alt", abstract: "", lead: "", body: "Changed.", user_id: @user_id)
     assert_equal "Body.", find("hello", now: @clock.now).body
 
     @editor.publish(id, language: "en")
@@ -84,7 +157,7 @@ class PostEditorTest < DBTest
     id = create.value!
     @editor.publish(id, language: "en")
     @clock.now = NOW + 86_400
-    @editor.save_translation(id, language: "en", title: "Hello", abstract: "", lead: "", body: "Typo fixed.", user_id: @user_id)
+    @editor.save_translation(id, language: "en", title: "Hello", image_alt: "Alt", abstract: "", lead: "", body: "Typo fixed.", user_id: @user_id)
 
     @editor.publish(id, language: "en", minor: true)
 
@@ -95,7 +168,7 @@ class PostEditorTest < DBTest
     id = create.value!
     @editor.publish(id, language: "en")
 
-    result = @editor.save_translation(id, language: "pt-br", title: "Olá", abstract: "", lead: "", body: "Corpo.", user_id: @user_id)
+    result = @editor.save_translation(id, language: "pt-br", title: "Olá", image_alt: "Alt", abstract: "", lead: "", body: "Corpo.", user_id: @user_id)
     assert result.success?
     assert find("hello", language: "pt-br").fallback?, "the draft translation isn't public yet"
 
@@ -106,7 +179,7 @@ class PostEditorTest < DBTest
   test "only enabled languages can get translations" do
     id = create.value!
 
-    assert @editor.save_translation(id, language: "xx", title: "X", abstract: "", lead: "", body: "", user_id: @user_id).failure?
+    assert @editor.save_translation(id, language: "xx", title: "X", image_alt: "Alt", abstract: "", lead: "", body: "", user_id: @user_id).failure?
   end
 
   test "a future publication date schedules the post" do
@@ -121,8 +194,8 @@ class PostEditorTest < DBTest
     id = create.value!
     @editor.publish(id, language: "en")
 
-    assert @editor.update(id, slug: "hi", published_at: Time.utc(2026, 5, 1), tags: "ruby").success?
-    @editor.update(id, slug: "hey", published_at: Time.utc(2026, 5, 1), tags: "ruby")
+    assert update(id, slug: "hi", image: current_image(id)).success?
+    update(id, slug: "hey", image: current_image(id))
 
     assert_equal "hey", find("hey").slug
     assert_equal "hey", find("hello").slug
@@ -132,7 +205,7 @@ class PostEditorTest < DBTest
 
   test "restoring an old version makes it a new draft without rewriting history" do
     id = create.value!
-    @editor.save_translation(id, language: "en", title: "Hello", abstract: "", lead: "", body: "Second.", user_id: @user_id)
+    @editor.save_translation(id, language: "en", title: "Hello", image_alt: "Alt", abstract: "", lead: "", body: "Second.", user_id: @user_id)
     first = Hanami.app["repos.admin_post_repo"].find(id).translations["en"].versions.last
 
     @editor.restore_version(first.id, user_id: @user_id)
@@ -140,6 +213,7 @@ class PostEditorTest < DBTest
     versions = Hanami.app["repos.admin_post_repo"].find(id).translations["en"].versions
     assert_equal 3, versions.size
     assert_equal "Body.", versions.first.body
+    assert_equal "A white chrysanthemum", versions.first.image_alt, "the alt text is restored too"
   end
 
   test "soft-deleting hides the post everywhere, and restoring brings it back" do

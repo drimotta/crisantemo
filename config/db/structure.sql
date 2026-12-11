@@ -11,6 +11,8 @@ CREATE TABLE `posts`(
   `deleted_at` timestamp,
   `created_at` timestamp NOT NULL,
   `updated_at` timestamp NOT NULL
+  ,
+  `image_data` text
 );
 CREATE INDEX `posts_published_at_index` ON `posts`(`published_at`);
 CREATE TABLE `slugs`(
@@ -39,6 +41,8 @@ CREATE TABLE `post_versions`(
   `created_at` timestamp NOT NULL,
   `published_at` timestamp,
   `user_id` integer REFERENCES `users` ON DELETE SET NULL
+  ,
+  `image_alt` varchar(255)
 );
 CREATE TABLE `tags`(
   `id` integer NOT NULL PRIMARY KEY AUTOINCREMENT,
@@ -166,4 +170,5 @@ INSERT INTO schema_migrations (filename) VALUES
 ('20261211000100_create_links.rb'),
 ('20261211010000_create_post_search.rb'),
 ('20261211020000_create_users_and_sessions.rb'),
-('20261211030000_create_tag_redirects.rb');
+('20261211030000_create_tag_redirects.rb'),
+('20261211040000_add_post_images.rb');

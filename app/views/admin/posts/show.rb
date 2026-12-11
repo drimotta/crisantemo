@@ -6,9 +6,14 @@ module Crisantemo
       module Posts
         # A post's overview.
         class Show < Crisantemo::AdminView
-          include Deps["repos.settings_repo"]
+          include Deps["repos.settings_repo", "content.post_image"]
 
           expose :post, decorate: false
+
+          # The saved image, shown beside the field that replaces it.
+          expose :current_image, decorate: false do |post|
+            post_image.image(post.image_data)
+          end
           expose :form, decorate: false
           expose :languages, decorate: false
 

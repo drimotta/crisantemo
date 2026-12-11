@@ -24,6 +24,12 @@ gem "commonmarker", "~> 2.0"
 gem "rouge", "~> 4.0"
 gem "sanitize", "~> 7.0"
 
+# Post image uploads: Shrine stores them on disk; Marcel tells the real
+# file type from its content, FastImage reads the width and height.
+gem "shrine", "~> 3.6"
+gem "marcel", "~> 1.0"
+gem "fastimage", "~> 2.4"
+
 # Admin passwords are hashed with argon2id.
 gem "argon2", "~> 2.3"
 

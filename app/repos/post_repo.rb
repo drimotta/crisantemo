@@ -12,6 +12,8 @@ module Crisantemo
     # Queries use the Sequel dataset under the ROM relations, because they
     # join five tables and return flat rows rather than ROM structs.
     class PostRepo < Crisantemo::DB::Repo
+      include Deps["content.post_image"]
+
       # Posts per page on the index, archives and search results.
       PER_PAGE = 10
 
@@ -22,8 +24,10 @@ module Crisantemo
       Tag = Data.define(:slug, :name)
 
       # One row of a listing. `body` and `abstract` are raw Markdown; build
-      # the summary with {Content::Excerpt}.
-      Entry = Data.define(:id, :slug, :title, :abstract, :body, :published_at, :tags)
+      # the summary with {Content::Excerpt}. `image` is a
+      # {Content::PostImage::Image}, nil for posts saved before images were
+      # required; `image_alt` describes it in the listing's language.
+      Entry = Data.define(:id, :slug, :title, :abstract, :body, :published_at, :image, :image_alt, :tags)
 
       # One page of a listing.
       Listing = Data.define(:entries, :page, :total_pages) do
@@ -42,9 +46,11 @@ module Crisantemo
       # published after `published_at`.
       #
       # `languages` lists every language the post is published in, for
-      # hreflang alternates.
+      # hreflang alternates. `image` and `image_alt` are as in {Entry}, the
+      # alt text in the language shown.
       PublicPost = Data.define(:id, :slug, :language, :fallback, :title, :lead, :body,
-                               :abstract, :published_at, :edited_at, :tags, :languages) do
+                               :abstract, :published_at, :edited_at, :image, :image_alt, :tags,
+                               :languages) do
         # @return [Boolean] true when the requested translation was missing
         #   and English is shown instead
         def fallback? = fallback
@@ -75,7 +81,9 @@ module Crisantemo
             Sequel[:post_versions][:title],
             Sequel[:post_versions][:abstract],
             Sequel[:post_versions][:lead],
-            Sequel[:post_versions][:body]
+            Sequel[:post_versions][:body],
+            Sequel[:post_versions][:image_alt],
+            Sequel[:posts][:image_data]
           )
           .all
         row = rows.find { _1[:language_code] == language } ||
@@ -91,6 +99,7 @@ module Crisantemo
           fallback: row[:language_code] != language,
           title: row[:title], lead: row[:lead], body: row[:body], abstract: row[:abstract],
           published_at: row[:published_at],
+          image: post_image.image(row[:image_data]), image_alt: row[:image_alt],
           edited_at: edited_at(row[:translation_id], after: row[:published_at]),
           tags: tags_for([row[:id]], language:).fetch(row[:id], []),
           languages: published_languages(now:, ids: [row[:id]]).fetch(row[:id], [])
@@ -102,7 +111,7 @@ module Crisantemo
       # @return [Array<Entry>] newest first
       def latest(language:, now:, limit:)
         rows = public_posts(language:, now:).order(*NEWEST_FIRST).limit(limit).all
-        rows.map { Entry.new(**_1, tags: []) }
+        rows.map { to_entry(_1, tags: []) }
       end
 
       # A public post as listed in the sitemap: its current slug and the
@@ -227,8 +236,14 @@ module Crisantemo
             Sequel[:post_versions][:title],
             Sequel[:post_versions][:abstract],
             Sequel[:post_versions][:body],
+            Sequel[:post_versions][:image_alt],
+            Sequel[:posts][:image_data],
             Sequel[:posts][:published_at]
           )
+      end
+
+      def to_entry(row, tags:)
+        Entry.new(**row.except(:image_data), image: post_image.image(row[:image_data]), tags:)
       end
 
       NEWEST_FIRST = [Sequel.desc(Sequel[:posts][:published_at]), Sequel.desc(Sequel[:posts][:id])].freeze
@@ -242,7 +257,7 @@ module Crisantemo
           .all
 
         tags = tags_for(rows.map { _1[:id] }, language:)
-        entries = rows.map { |row| Entry.new(**row, tags: tags.fetch(row[:id], [])) }
+        entries = rows.map { |row| to_entry(row, tags: tags.fetch(row[:id], [])) }
 
         Listing.new(entries:, page:, total_pages:)
       end

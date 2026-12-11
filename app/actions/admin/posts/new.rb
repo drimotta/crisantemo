@@ -10,7 +10,7 @@ module Crisantemo
 
           def handle(_request, response)
             response[:form] = {
-              slug: "", tags: "", title: "", abstract: "", lead: "", body: "",
+              slug: "", tags: "", title: "", image_alt: "", abstract: "", lead: "", body: "",
               published_at: Web::LocalTime.input(clock.call, settings_repo.site.time_zone)
             }
           end

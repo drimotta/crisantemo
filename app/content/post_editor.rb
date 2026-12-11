@@ -15,6 +15,8 @@ module Crisantemo
     # - Translations are published independently.
     # - A minor edit doesn't move the "edited on" date.
     # - A slug change keeps the old slug, which then redirects.
+    # - Every post has an accompanying image (an upload), and every version
+    #   of a translation describes it with alt text.
     #
     # Methods return Success(value) or Failure(errors), where errors maps a
     # field to its messages.
@@ -29,34 +31,42 @@ module Crisantemo
       # Creates a post with an English draft.
       #
       # @param tags [String] comma-separated tag slugs
+      # @param image [PostImageUploader::Attacher] holding the chosen file
+      #   (see PostImage#attacher); validated here, stored on success
       # @return [Success(Integer)] the post id
-      def create(slug:, published_at:, tags:, user_id:, title:, abstract:, lead:, body:)
-        errors = meta_errors(slug:, published_at:, tags:).merge(content_errors(title:, body:))
+      def create(slug:, published_at:, tags:, user_id:, title:, abstract:, lead:, body:, image:, image_alt:)
+        errors = meta_errors(slug:, published_at:, tags:).merge(image_errors(image))
+          .merge(content_errors(title:, body:, image_alt:))
         return Failure(errors) unless errors.empty?
 
+        image.finalize
         db.transaction do
           now = clock.call
-          id = db[:posts].insert(published_at:, created_at: now, updated_at: now)
+          id = db[:posts].insert(published_at:, image_data: image.column_data, created_at: now, updated_at: now)
           db[:slugs].insert(slug:, post_id: id, current: true)
           translation_id = db[:post_translations].insert(post_id: id, language_code: "en")
-          insert_version(translation_id, user_id:, title:, abstract:, lead:, body:)
+          insert_version(translation_id, user_id:, title:, abstract:, lead:, body:, image_alt:)
           replace_tags(id, tags)
           Success(id)
         end
       end
 
-      # Updates slug, publication date and tags.
+      # Updates slug, publication date, tags and image.
       #
+      # @param image [PostImageUploader::Attacher] loaded with the post's
+      #   image, and holding a new file if one was chosen; a replaced file
+      #   is deleted once the new one is stored
       # @return [Success(Integer)]
-      def update(id, slug:, published_at:, tags:)
+      def update(id, slug:, published_at:, tags:, image:)
         return Failure(post: ["not found"]) unless db[:posts].where(id:).count.positive?
 
-        errors = meta_errors(slug:, published_at:, tags:, post_id: id)
+        errors = meta_errors(slug:, published_at:, tags:, post_id: id).merge(image_errors(image))
         return Failure(errors) unless errors.empty?
 
+        image.finalize
         db.transaction do
           change_slug(id, slug)
-          db[:posts].where(id:).update(published_at:, updated_at: clock.call)
+          db[:posts].where(id:).update(published_at:, image_data: image.column_data, updated_at: clock.call)
           replace_tags(id, tags)
         end
         Success(id)
@@ -66,19 +76,19 @@ module Crisantemo
       # needed. The version is a draft until published.
       #
       # @return [Success(Integer)] the version id
-      def save_translation(id, language:, title:, abstract:, lead:, body:, user_id:)
+      def save_translation(id, language:, title:, abstract:, lead:, body:, user_id:, image_alt:)
         return Failure(post: ["not found"]) unless db[:posts].where(id:).count.positive?
         unless language_repo.all.any? { _1.code == language && _1.enabled }
           return Failure(language: ["is not an enabled language"])
         end
 
-        errors = content_errors(title:, body:)
+        errors = content_errors(title:, body:, image_alt:)
         return Failure(errors) unless errors.empty?
 
         db.transaction do
           translation_id = db[:post_translations].where(post_id: id, language_code: language).get(:id) ||
                            db[:post_translations].insert(post_id: id, language_code: language)
-          Success(insert_version(translation_id, user_id:, title:, abstract:, lead:, body:))
+          Success(insert_version(translation_id, user_id:, title:, abstract:, lead:, body:, image_alt:))
         end
       end
 
@@ -109,7 +119,7 @@ module Crisantemo
 
         Success(insert_version(version[:post_translation_id], user_id:, title: version[:title],
                                                               abstract: version[:abstract], lead: version[:lead],
-                                                              body: version[:body]))
+                                                              body: version[:body], image_alt: version[:image_alt]))
       end
 
       # Soft-deletes a post: every URL answers 404 until restored.
@@ -127,11 +137,11 @@ module Crisantemo
         updated.positive? ? Success(id) : Failure(post: ["not found"])
       end
 
-      def insert_version(translation_id, user_id:, title:, abstract:, lead:, body:)
+      def insert_version(translation_id, user_id:, title:, abstract:, lead:, body:, image_alt:)
         db[:post_versions].insert(
           post_translation_id: translation_id, user_id:,
           title: title.to_s.strip, abstract: blank_to_nil(abstract), lead: blank_to_nil(lead),
-          body: body.to_s, created_at: clock.call
+          body: body.to_s, image_alt: blank_to_nil(image_alt), created_at: clock.call
         )
       end
 
@@ -148,8 +158,18 @@ module Crisantemo
         errors
       end
 
-      def content_errors(title:, body:)
+      # Shrine's own errors (type, size) come first: an invalid file is
+      # dropped, so "must be attached" would only repeat the problem.
+      def image_errors(image)
+        return {image: image.errors} unless image.errors.empty?
+        return {image: ["must be attached"]} unless image.file
+
+        {}
+      end
+
+      def content_errors(title:, body:, image_alt:)
         errors = {}
+        errors[:image_alt] = ["must be filled"] if image_alt.to_s.strip.empty?
         if title.to_s.strip.empty?
           errors[:title] = ["must be filled"]
         elsif title.to_s.strip.length > MAX_TITLE

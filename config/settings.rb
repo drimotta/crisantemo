@@ -2,8 +2,9 @@
 
 module Crisantemo
   class Settings < Hanami::Settings
-    # Define your app settings here, for example:
-    #
-    # setting :my_flag, default: false, constructor: Types::Params::Bool
+    # Folder for uploaded post images (UPLOADS_DIR), relative to the app
+    # root unless absolute. In production it must sit outside the release
+    # folders, so uploads survive deploys (deploy/setup.sh sets it).
+    setting :uploads_dir, default: "public/uploads", constructor: Types::String
   end
 end

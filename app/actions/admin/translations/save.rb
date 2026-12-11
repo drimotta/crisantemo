@@ -12,7 +12,7 @@ module Crisantemo
           def handle(request, response)
             id = request.params[:id].to_i
             code = request.params[:language].to_s
-            form = %i[title abstract lead body].to_h { [_1, request.params[_1].to_s] }
+            form = %i[title image_alt abstract lead body].to_h { [_1, request.params[_1].to_s] }
 
             result = post_editor.save_translation(id, language: code, user_id: current_user(response).id, **form)
             if result.success?

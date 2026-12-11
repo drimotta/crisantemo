@@ -4,6 +4,10 @@ require "pathname"
 TEST_ROOT = Pathname(__dir__).realpath.freeze
 
 ENV["HANAMI_ENV"] ||= "test"
+
+# Uploads go to a throwaway folder, read by the settings at boot.
+require "tmpdir"
+ENV["UPLOADS_DIR"] ||= Dir.mktmpdir("crisantemo-uploads")
 require "hanami/minitest"
 require "hanami/prepare"
 

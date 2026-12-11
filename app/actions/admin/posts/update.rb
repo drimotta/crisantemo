@@ -4,10 +4,11 @@ module Crisantemo
   module Actions
     module Admin
       module Posts
-        # Updates slug, publication date and tags.
+        # Updates slug, publication date, tags and, when a file is chosen,
+        # the image.
         class Update < Crisantemo::AdminAction
-          include Deps["content.post_editor", "repos.admin_post_repo", "repos.settings_repo",
-                       "repos.language_repo", view: "views.admin.posts.show"]
+          include Deps["content.post_editor", "content.post_image", "repos.admin_post_repo",
+                       "repos.settings_repo", "repos.language_repo", view: "views.admin.posts.show"]
 
           def handle(request, response)
             id = request.params[:id].to_i
@@ -17,13 +18,15 @@ module Crisantemo
             form = {slug: request.params[:slug].to_s, tags: request.params[:tags].to_s,
                     published_at: request.params[:published_at].to_s}
             published_at = Web::LocalTime.parse(form[:published_at], settings_repo.site.time_zone)
-            result = post_editor.update(id, slug: form[:slug], tags: form[:tags], published_at:)
+            image = post_image.from_form(post.image_data, upload: request.params[:image],
+                                                          cached: request.params[:image_cache])
+            result = post_editor.update(id, slug: form[:slug], tags: form[:tags], published_at:, image:)
 
             if result.success?
               response.redirect_to(admin_path(request, "/posts/#{id}?notice=saved"))
             else
               response.status = 422
-              response.render(view, post:, form:, errors: result.failure,
+              response.render(view, post:, form: form.merge(post_image.form_state(image)), errors: result.failure,
                                     languages: language_repo.all.select(&:enabled))
             end
           end

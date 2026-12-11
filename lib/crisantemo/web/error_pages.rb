@@ -49,11 +49,19 @@ module Crisantemo
         body.close if body.respond_to?(:close)
         render_error(env, status.to_i)
       rescue => error
+        # In production Hanami's router raises for unknown URLs instead of
+        # answering 404 (it does answer 404 in test and development).
+        return render_error(env, 404) if not_found_error?(error)
+
         logger.error("#{error.class}: #{error.message}\n#{Array(error.backtrace).first(10).join("\n")}")
         render_error(env, 500)
       end
 
       private
+
+      def not_found_error?(error)
+        defined?(Hanami::Router::NotFoundError) && error.is_a?(Hanami::Router::NotFoundError)
+      end
 
       def render_error(original_env, status)
         language = original_env[LanguageSuffix::ENV_KEY]

@@ -12,6 +12,9 @@ module Crisantemo
     get "/archive/:year/:month", to: "archives.month"
     get "/tags/:slug", to: "tags.show"
     get "/search", to: "search.index"
+    get "/feed", to: "feeds.atom"
+    get "/sitemap.xml", to: "feeds.sitemap"
+    get "/robots.txt", to: "feeds.robots"
 
     # Must stay last: a single segment that matched no other route is the
     # slug of a post or a static page.

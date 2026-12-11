@@ -4,12 +4,11 @@
 #
 # To load the seeds, run `hanami db seed`. Seeds are also loaded as part of `hanami db prepare`.
 
-# For example, if you have appropriate repos available:
-#
-#   category_repo = Hanami.app["repos.category_repo"]
-#   category_repo.create(title: "General")
-#
-# Alternatively, you can use relations directly:
-#
-#   categories = Hanami.app["relations.categories"]
-#   categories.insert(title: "General")
+# English is the default language and must always exist and be enabled
+# (docs/user-stories/v0.1.0/02-site-settings.md, LANGUAGES).
+languages = Hanami.app["relations.languages"]
+if languages.by_pk("en").one
+  languages.by_pk("en").update(enabled: true)
+else
+  languages.insert(code: "en", name: "English", enabled: true, position: 0)
+end

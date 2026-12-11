@@ -61,7 +61,7 @@
 
   <fieldset>
     <legend>Sidebar</legend>
-    <%# Progressive enhancement (admin/sidebar_order.js): without scripts the
+    <%# Progressive enhancement (admin/reorder.js): without scripts the
         numbered positions order the components. With scripts the numbers
         are hidden but still submitted, kept 1..n by the script, and the
         drag handles and Move up / Move down buttons appear. %>
@@ -69,14 +69,15 @@
        data-enhanced-hint="Drag a component by its handle, or use its Move up and Move down buttons. Switched-off components are hidden.">
       Lower numbers come first. Switched-off components are hidden.
     </p>
-    <table class="sidebar-order" data-sidebar-order aria-describedby="sidebar-order-hint">
+    <table class="sidebar-order" aria-describedby="sidebar-order-hint"
+           data-reorder data-reorder-status="sidebar-order-status" data-reorder-hint="sidebar-order-hint">
       <caption class="sr-only">Sidebar components</caption>
       <thead><tr><th scope="col">Component</th><th scope="col">Order</th><th scope="col">Shown</th></tr></thead>
       <tbody>
         <% form[:sidebar_components].each_with_index do |component, index| %>
           <% key = component[:key] %>
           <% name = key.capitalize %>
-          <tr data-sidebar-row="<%= key %>" data-label="<%= name %>">
+          <tr data-reorder-item data-sidebar-row="<%= key %>" data-label="<%= name %>">
             <th scope="row">
               <%# Hidden from assistive tech: the move buttons are the accessible way to reorder. %>
               <span class="drag-handle" data-drag-handle hidden aria-hidden="true">⠿</span>

@@ -16,6 +16,12 @@
   --color-accent-dark: #f0a77a;
   --font-sans: ui-sans-serif, system-ui, sans-serif;
   --font-serif: ui-serif, Georgia, serif;
+  /* Faces by role. The published post and the admin's post editor both
+     use them, so the editor shows text as it will be published; a theme
+     changes these rather than the rules below. */
+  --font-display: var(--font-sans);
+  --font-text: var(--font-serif);
+  --font-code: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /* Dark mode: an explicit choice saved by the toggle wins (data-theme on
@@ -113,14 +119,28 @@
     margin-inline-start: 0.5rem;
   }
 
+  /* A post's title, lead and body. Each class is also on the matching
+     field of the admin's post editor (admin/posts/_*_field), which then
+     shows the same face and size. */
+  .post-title {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    line-height: 1.2;
+    font-weight: 650;
+  }
+
   .lead {
     font-size: 1.15rem;
-    font-family: var(--font-serif);
+    font-family: var(--font-text);
   }
 
   .body {
-    font-family: var(--font-serif);
+    font-family: var(--font-text);
     font-size: 1.1rem;
+  }
+  .body :where(code, pre),
+  .code {
+    font-family: var(--font-code);
   }
   .body > * + * {
     margin-top: 1em;

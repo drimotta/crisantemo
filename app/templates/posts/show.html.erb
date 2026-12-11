@@ -2,7 +2,7 @@
 
 <article lang="<%= post.language %>">
   <header>
-    <h1><%= post.title %></h1>
+    <h1 class="post-title"><%= post.title %></h1>
     <p class="meta">
       <time datetime="<%= post.published_at.to_date.iso8601 %>"><%= long_date(post.published_at) %></time>
       <% unless post.tags.empty? %>

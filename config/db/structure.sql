@@ -4,6 +4,8 @@ CREATE TABLE `languages`(
   `name` varchar(255) NOT NULL,
   `enabled` boolean DEFAULT(1) NOT NULL,
   `position` integer DEFAULT(0) NOT NULL
+  ,
+  `default` boolean DEFAULT(0) NOT NULL
 );
 CREATE TABLE `posts`(
   `id` integer NOT NULL PRIMARY KEY AUTOINCREMENT,
@@ -171,4 +173,5 @@ INSERT INTO schema_migrations (filename) VALUES
 ('20261211010000_create_post_search.rb'),
 ('20261211020000_create_users_and_sessions.rb'),
 ('20261211030000_create_tag_redirects.rb'),
-('20261211040000_add_post_images.rb');
+('20261211040000_add_post_images.rb'),
+('20261211050000_add_default_to_languages.rb');

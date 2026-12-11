@@ -12,8 +12,11 @@ module Crisantemo
 
       # @return [String] the language of the interface, from the URL suffix
       def language
-        request.env.fetch(Web::LanguageSuffix::ENV_KEY, Web::LanguageSuffix::DEFAULT)
+        Web::LanguageSuffix.language(request.env)
       end
+
+      # @return [String] the site's default language (no URL suffix)
+      def default_language = Web::LanguageSuffix.default_language(request.env)
 
       # @return [LayoutData::Data] site settings, sidebar and footer content,
       #   computed once per request
@@ -35,7 +38,8 @@ module Crisantemo
       # @param language [String] defaults to the current language
       # @return [String] the public path under the mount path, in that language
       def localized_path(path, language: self.language)
-        Web::Paths.localized(path, language:, script_name: request.env["SCRIPT_NAME"].to_s)
+        Web::Paths.localized(path, language:, default: default_language,
+                                   script_name: request.env["SCRIPT_NAME"].to_s)
       end
 
       # Hanami's asset tags ignore SCRIPT_NAME; this keeps assets working

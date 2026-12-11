@@ -6,13 +6,19 @@
 # not depend on the admin write path. Included in DBTest and RequestTest
 # (see test/support/db.rb).
 module ContentFactory
-  # Inserts a language unless it already exists.
+  # Inserts a language unless it already exists. English is the default,
+  # as the seeds make it.
   #
   # @return [String] the language code
-  def create_language(code, name: code.upcase, enabled: true, position: 0)
+  def create_language(code, name: code.upcase, enabled: true, position: 0, default: code == "en")
     languages = Hanami.app["relations.languages"]
-    languages.insert(code:, name:, enabled:, position:) unless languages.by_pk(code).one
+    languages.insert(code:, name:, enabled:, position:, default:) unless languages.by_pk(code).one
     code
+  end
+
+  # Makes `code` the default language, as the admin's languages page does.
+  def make_default_language(code)
+    relation(:languages).dataset.update(default: Sequel.expr(:code) =~ code)
   end
 
   # Creates a post with translations, tags and a current slug.

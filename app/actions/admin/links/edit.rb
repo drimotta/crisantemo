@@ -19,7 +19,7 @@ module Crisantemo
             rows = link_repo.editable(area).map { {page_id: _1.page_id, url: _1.url.to_s, labels: _1.labels} }
             response[:area] = area
             response[:rows] = rows + Array.new(BLANK_ROWS) { {page_id: nil, url: "", labels: {}} }
-            response[:pages] = page_repo.summaries(language: "en").values.sort_by(&:title)
+            response[:pages] = page_repo.summaries(language: language_repo.default_code).values.sort_by(&:title)
             response[:languages] = language_repo.all.select(&:enabled)
           end
         end

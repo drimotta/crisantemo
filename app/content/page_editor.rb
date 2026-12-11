@@ -15,7 +15,7 @@ module Crisantemo
 
       MAX_TITLE = 200
 
-      # Creates a page with its English translation.
+      # Creates a page with its translation in the default language.
       #
       # @return [Success(Integer)] the page id
       def create(slug:, title:, lead:, body:)
@@ -26,7 +26,7 @@ module Crisantemo
           now = clock.call
           id = db[:pages].insert(created_at: now, updated_at: now)
           db[:slugs].insert(slug:, page_id: id, current: true)
-          db[:page_translations].insert(page_id: id, language_code: "en", title: title.strip,
+          db[:page_translations].insert(page_id: id, language_code: language_repo.default_code, title: title.strip,
                                         lead: blank_to_nil(lead), body: body.to_s, updated_at: now)
           Success(id)
         end

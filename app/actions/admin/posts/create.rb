@@ -4,7 +4,7 @@ module Crisantemo
   module Actions
     module Admin
       module Posts
-        # Creates a post with its English draft and its uploaded image.
+        # Creates a post with its draft in the default language and its uploaded image.
         class Create < Crisantemo::AdminAction
           include Deps["content.post_editor", "content.post_image", "repos.settings_repo",
                        view: "views.admin.posts.new"]

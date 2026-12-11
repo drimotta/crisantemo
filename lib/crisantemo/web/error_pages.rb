@@ -66,7 +66,7 @@ module Crisantemo
       def render_error(original_env, status)
         language = original_env[LanguageSuffix::ENV_KEY]
         env = original_env.merge(
-          "PATH_INFO" => (language && language != LanguageSuffix::DEFAULT) ? "#{ERROR_PATH}/#{language}" : ERROR_PATH,
+          "PATH_INFO" => (language && language != LanguageSuffix.default_language(original_env)) ? "#{ERROR_PATH}/#{language}" : ERROR_PATH,
           "REQUEST_METHOD" => "GET",
           "QUERY_STRING" => "",
           STATUS_KEY => status

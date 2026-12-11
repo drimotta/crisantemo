@@ -39,7 +39,7 @@ module Crisantemo
       private
 
       def language_code?(slug)
-        slug == Web::LanguageSuffix::DEFAULT || languages.by_pk(slug).one
+        slug == Repos::LanguageRepo::FALLBACK_DEFAULT || languages.by_pk(slug).one
       end
     end
   end

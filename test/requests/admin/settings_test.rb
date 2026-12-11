@@ -31,6 +31,20 @@ class AdminSettingsTest < AdminRequestTest
     assert_equal "Notas", html.at_css("header .site-title").text.strip
   end
 
+  test "the site title is required in the default language, and others fall back to it" do
+    make_default_language("pt-br")
+
+    admin_get "/admin/settings"
+    assert html.at_css("input[name='title[pt-br]']").key?("required")
+    refute html.at_css("input[name='title[en]']").key?("required")
+    submit_form("form[action='/admin/settings']", "title[en]" => "Notes", "title[pt-br]" => "")
+    assert_equal 422, last_response.status
+
+    submit_form("form[action='/admin/settings']", "title[en]" => "", "title[pt-br]" => "Notas")
+    assert_equal 302, last_response.status
+    assert_equal "Notas", site.title("en")
+  end
+
   test "rejects invalid settings" do
     admin_get "/admin/settings"
     submit_form("form[action='/admin/settings']", "time_zone" => "Mars/Olympus",
@@ -64,7 +78,7 @@ class AdminSettingsTest < AdminRequestTest
                  site.sidebar_components.map { [_1.key, _1.visible] }
   end
 
-  test "enables, disables and orders languages; English stays enabled" do
+  test "enables, disables and orders languages; the default (English) stays enabled" do
     create_language("de", name: "Deutsch", enabled: false, position: 2)
 
     admin_get "/admin/settings/languages"
@@ -77,6 +91,41 @@ class AdminSettingsTest < AdminRequestTest
 
     get "https://example.org/hello/pt-br"
     assert_equal 404, last_response.status
+  end
+
+  test "chooses the default language, which takes the bare URLs and stays enabled" do
+    create_post(slug: "hello", translations: {"en" => {title: "Hello"}, "pt-br" => {title: "Olá"}})
+
+    admin_get "/admin/settings/languages"
+    radio = html.at_css("input[type=radio][name=default_language][value=en]")
+    assert radio.key?("checked"), "English is the default at first"
+    assert html.at_css("label[for='#{radio["id"]}']"), "each choice is labelled"
+    submit_form("form[action='/admin/settings/languages']", "default_language" => "pt-br",
+                                                            "languages[pt-br][enabled]" => nil)
+
+    assert_equal "pt-br", languages.find(&:default).code
+    assert languages.find { _1.code == "pt-br" }.enabled, "the default can't be disabled"
+    assert languages.find { _1.code == "en" }.enabled
+
+    get "https://example.org/hello"
+    assert_equal "Olá", html.at_css("main h1").text
+    get "https://example.org/hello/en"
+    assert_equal "Hello", html.at_css("main h1").text
+    get "https://example.org/hello/pt-br"
+    assert_equal [301, "/hello"], [last_response.status, last_response.headers["location"]]
+  end
+
+  test "the default language must be enabled and known" do
+    create_language("de", name: "Deutsch", enabled: false, position: 2)
+
+    admin_get "/admin/settings/languages"
+    submit_form("form[action='/admin/settings/languages']", "default_language" => "xx")
+    assert_equal "en", languages.find(&:default).code, "unknown codes are ignored"
+
+    admin_get "/admin/settings/languages"
+    submit_form("form[action='/admin/settings/languages']", "default_language" => "de")
+    assert_equal "de", languages.find(&:default).code
+    assert languages.find { _1.code == "de" }.enabled, "choosing a disabled language enables it"
   end
 
   test "adds a language" do

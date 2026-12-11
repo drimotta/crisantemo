@@ -15,7 +15,7 @@ module Crisantemo
       # An editable link, for the admin panel.
       Editable = Data.define(:page_id, :url, :labels)
 
-      include Deps["repos.page_repo"]
+      include Deps["repos.page_repo", "repos.language_repo"]
 
       # @param area [String] "sidebar" or "footer"
       # @param language [String] language code for labels and page titles
@@ -24,6 +24,7 @@ module Crisantemo
         rows = links.dataset.where(area:).order(:position).all
         pages = page_repo.summaries(language:, ids: rows.filter_map { _1[:page_id] })
         labels = labels_for(rows.map { _1[:id] })
+        default = language_repo.default_code
 
         rows.filter_map { |row|
           if row[:page_id]
@@ -31,7 +32,9 @@ module Crisantemo
             Link.new(label: page.title, page_slug: page.slug, url: nil) if page
           else
             texts = labels.fetch(row[:id], {})
-            Link.new(label: texts[language] || texts["en"] || row[:url], page_slug: nil, url: row[:url])
+            # A label in `language`, else the default language's, else any.
+            label = texts[language] || texts[default] || texts.values.first || row[:url]
+            Link.new(label:, page_slug: nil, url: row[:url])
           end
         }
       end

@@ -13,7 +13,7 @@ module Crisantemo
     # plain host names (they go into the Content-Security-Policy).
     class SettingsEditor
       include Dry::Monads[:result]
-      include Deps["repos.settings_repo", "repos.page_repo"]
+      include Deps["repos.settings_repo", "repos.page_repo", "repos.language_repo"]
 
       HOST = /\A[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?::\d{1,5})?\z/i
       MAX_TEXT = 200
@@ -28,13 +28,14 @@ module Crisantemo
         end
         bad_hosts = form[:image_hosts].reject { HOST.match?(_1) }
         errors[:image_hosts] = ["are not valid host names: #{bad_hosts.join(", ")}"] unless bad_hosts.empty?
-        if form[:title]["en"].to_s.strip.empty?
-          errors[:title] = ["in English must be filled"]
+        default = language_repo.default_code
+        if form[:title][default].to_s.strip.empty?
+          errors[:title] = ["in the default language must be filled"]
         end
         %i[copyright_holder license].each do |key|
           errors[key] = ["must be at most #{MAX_TEXT} characters"] if form[key].to_s.length > MAX_TEXT
         end
-        known_pages = page_repo.summaries(language: "en").keys
+        known_pages = page_repo.summaries(language: default).keys
         if form[:error_page_ids].values.any? { !known_pages.include?(_1) }
           errors[:error_pages] = ["must be existing pages"]
         end

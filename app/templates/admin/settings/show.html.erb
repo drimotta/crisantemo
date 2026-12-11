@@ -9,7 +9,7 @@
     <legend>Site title and description</legend>
     <% languages.each do |lang| %>
       <%= render "admin/shared/field", name: "title[#{lang.code}]", label: "Title (#{lang.name})",
-                 value: form[:title][lang.code].to_s, errors: {}, required: lang.code == "en" %>
+                 value: form[:title][lang.code].to_s, errors: {}, required: lang.default %>
       <%= render "admin/shared/field", name: "description[#{lang.code}]", label: "Description (#{lang.name})",
                  value: form[:description][lang.code].to_s, errors: {} %>
     <% end %>

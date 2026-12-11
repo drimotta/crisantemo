@@ -11,6 +11,8 @@ module Crisantemo
     # Missing rows fall back to DEFAULTS, so a fresh install works without
     # any configuration.
     class SettingsRepo < Crisantemo::DB::Repo
+      include Deps["repos.language_repo"]
+
       # Sidebar components, in their default order.
       SIDEBAR_COMPONENTS = %w[languages links months tags search].freeze
 
@@ -29,18 +31,30 @@ module Crisantemo
       # One sidebar component and whether it is shown.
       SidebarComponent = Data.define(:key, :visible)
 
-      # A read-only snapshot of all settings.
+      # A read-only snapshot of all settings. `default_language` is the
+      # site's default language (chosen on the admin's languages page),
+      # which texts fall back to.
       Site = Data.define(:titles, :descriptions, :time_zone, :favicon_url, :copyright_holder,
-                         :license, :image_hosts, :error_page_ids, :sidebar_components) do
-        # @return [String] the site title in `language`, or in English
-        def title(language) = titles[language] || titles["en"] || "Crisantemo"
+                         :license, :image_hosts, :error_page_ids, :sidebar_components,
+                         :default_language) do
+        # @return [String] the site title in `language`, or in the default
+        #   language, or any
+        def title(language) = translated(titles, language) || "Crisantemo"
 
-        # @return [String] the site description in `language`, or in English
-        def description(language) = descriptions[language] || descriptions["en"] || ""
+        # @return [String] the site description in `language`, or in the
+        #   default language, or any
+        def description(language) = translated(descriptions, language) || ""
 
         # @param time [Time] a UTC time
         # @return [Time] the same instant in the site time zone
         def local_time(time) = TZInfo::Timezone.get(time_zone).to_local(time)
+
+        private
+
+        def translated(texts, language)
+          [language, default_language].map { texts[_1] }.find { !_1.to_s.empty? } ||
+            texts.values.find { !_1.to_s.empty? }
+        end
       end
 
       # @return [Site]
@@ -53,7 +67,8 @@ module Crisantemo
           copyright_holder: values["copyright_holder"], license: values["license"],
           image_hosts: values["image_hosts"],
           error_page_ids: values["error_page_ids"].to_h { |status, id| [Integer(status), id] },
-          sidebar_components: complete_sidebar(values["sidebar_components"])
+          sidebar_components: complete_sidebar(values["sidebar_components"]),
+          default_language: language_repo.default_code
         )
       end
 

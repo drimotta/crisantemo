@@ -60,4 +60,33 @@ class LanguageSuffixTest < Hanami::Minitest::Test
   test "ignores the admin area" do
     assert_equal "/admin/pt-br|en", seen("/admin/pt-br")
   end
+
+  test "the default language chosen in the admin takes the bare URLs" do
+    portuguese_first = [
+      Language.new(code: "en", name: "English", enabled: true, position: 0),
+      Language.new(code: "pt-br", name: "Português", enabled: true, position: 1, default: true)
+    ]
+    app = Crisantemo::Web::LanguageSuffix.new(
+      ->(env) { [200, {}, ["#{env["PATH_INFO"]}|#{env[Crisantemo::Web::LanguageSuffix::ENV_KEY]}|" \
+                           "#{env[Crisantemo::Web::LanguageSuffix::DEFAULT_ENV_KEY]}"]] },
+      languages: -> { portuguese_first }
+    )
+    call = ->(path) {
+      env = Rack::MockRequest.env_for("/")
+      env["PATH_INFO"] = path
+      app.call(env)
+    }
+
+    assert_equal "/hello|pt-br|pt-br", call.("/hello").last.first
+    assert_equal "/hello|en|pt-br", call.("/hello/en").last.first, "English now takes its suffix"
+    assert_equal [301, "/hello"], call.("/hello/pt-br").then { [_1.first, _1[1]["location"]] }
+  end
+
+  test "records the default language for links built later" do
+    status, _, body = Crisantemo::Web::LanguageSuffix.new(
+      ->(env) { [200, {}, [env[Crisantemo::Web::LanguageSuffix::DEFAULT_ENV_KEY]]] }, languages: -> { LANGUAGES }
+    ).call(Rack::MockRequest.env_for("/admin"))
+
+    assert_equal [200, "en"], [status, body.first], "even in the admin area"
+  end
 end

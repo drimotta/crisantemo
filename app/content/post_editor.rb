@@ -28,7 +28,7 @@ module Crisantemo
       MAX_TITLE = 200
       TAG_FORMAT = SlugPolicy::FORMAT
 
-      # Creates a post with an English draft.
+      # Creates a post with a draft in the default language.
       #
       # @param tags [String] comma-separated tag slugs
       # @param image [PostImageUploader::Attacher] holding the chosen file
@@ -44,7 +44,7 @@ module Crisantemo
           now = clock.call
           id = db[:posts].insert(published_at:, image_data: image.column_data, created_at: now, updated_at: now)
           db[:slugs].insert(slug:, post_id: id, current: true)
-          translation_id = db[:post_translations].insert(post_id: id, language_code: "en")
+          translation_id = db[:post_translations].insert(post_id: id, language_code: language_repo.default_code)
           insert_version(translation_id, user_id:, title:, abstract:, lead:, body:, image_alt:)
           replace_tags(id, tags)
           Success(id)
@@ -195,14 +195,15 @@ module Crisantemo
         end
       end
 
-      # Tags are created on first use, named after their slug in English
-      # until renamed in the tag admin.
+      # Tags are created on first use, named after their slug in the
+      # default language until renamed in the tag admin.
       def replace_tags(id, tags)
+        default = language_repo.default_code
         db[:post_tags].where(post_id: id).delete
         parse_tags(tags).each do |tag_slug|
           tag_id = db[:tags].where(slug: tag_slug).get(:id) || db[:tags].insert(slug: tag_slug)
-          if db[:tag_names].where(tag_id:, language_code: "en").count.zero?
-            db[:tag_names].insert(tag_id:, language_code: "en", name: tag_slug)
+          if db[:tag_names].where(tag_id:, language_code: default).count.zero?
+            db[:tag_names].insert(tag_id:, language_code: default, name: tag_slug)
           end
           db[:post_tags].insert(post_id: id, tag_id:)
         end

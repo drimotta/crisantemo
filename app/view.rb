@@ -19,7 +19,7 @@ module Crisantemo
     end
 
     # Language of the canonical URL; differs from the interface language
-    # when a post falls back to English.
+    # when a post falls back to another language.
     expose :canonical_language, layout: true do |context:|
       context.language
     end

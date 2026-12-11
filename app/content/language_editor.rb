@@ -4,9 +4,10 @@ require "dry/monads"
 
 module Crisantemo
   module Content
-    # Enables, disables, orders and adds languages.
+    # Enables, disables, orders and adds languages, and chooses the default.
     #
-    # English is the default and always stays enabled. A new language's
+    # Exactly one language is the default, and it always stays enabled. A
+    # new language's
     # code becomes a URL suffix, so it must look like a language tag and
     # must not clash with an existing slug.
     class LanguageEditor
@@ -17,13 +18,21 @@ module Crisantemo
       MAX_NAME = 50
 
       # @param states [Hash{String => Hash}] code => {enabled: Boolean, position: Integer}
+      # @param default [String, nil] the new default language's code; nil
+      #   or an unknown code keeps the current one. Choosing a disabled
+      #   language enables it.
       # @return [Success(true)]
-      def update(states)
+      def update(states, default: nil)
         db.transaction do
+          if default && db[:languages].where(code: default).count.positive?
+            db[:languages].update(default: Sequel.expr(:code) =~ default)
+          end
+          default_code = db[:languages].where(default: true).get(:code)
           states.each do |code, state|
-            enabled = code == Web::LanguageSuffix::DEFAULT || state[:enabled]
+            enabled = code == default_code || state[:enabled]
             db[:languages].where(code:).update(enabled:, position: state[:position].to_i)
           end
+          db[:languages].where(default: true).update(enabled: true)
         end
         Success(true)
       end

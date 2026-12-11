@@ -6,8 +6,8 @@ module Crisantemo
   module Content
     # Creating, renaming and merging tags.
     #
-    # A tag has one slug for every language and a name per language (the
-    # English one is required; others fall back to it). Merging moves the
+    # A tag has one slug for every language and a name per language (the one
+    # in the default language is required; others fall back to it). Merging moves the
     # posts to the target and keeps the merged slug as a 301 redirect.
     class TagEditor
       include Dry::Monads[:result]
@@ -75,7 +75,11 @@ module Crisantemo
       def name_errors(names)
         names = names.to_h
         errors = []
-        errors << "English name must be filled" if names["en"].to_s.strip.empty?
+        default = language_repo.all.find(&:default)
+        default_code = default&.code || Repos::LanguageRepo::FALLBACK_DEFAULT
+        if names[default_code].to_s.strip.empty?
+          errors << "#{default&.name || default_code} name must be filled (the default language)"
+        end
         errors << "names must be at most #{MAX_NAME} characters" if names.values.any? { _1.to_s.strip.length > MAX_NAME }
         errors.empty? ? {} : {names: errors}
       end

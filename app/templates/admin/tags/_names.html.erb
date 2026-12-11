@@ -4,8 +4,8 @@
   <% languages.each do |lang| %>
     <%= render "admin/shared/field", name: "names[#{lang.code}]", label: lang.name,
                value: form[:names][lang.code].to_s, errors: {},
-               required: lang.code == "en",
-               hint: (lang.code == "en" ? "Required. Other languages fall back to it." : nil) %>
+               required: lang.default,
+               hint: (lang.default ? "Required: the default language. Other languages fall back to it." : nil) %>
   <% end %>
   <% if errors && errors[:names] %>
     <p class="error"><%= errors[:names].join(", ") %>.</p>

@@ -31,7 +31,7 @@ module Crisantemo
             response.render(view, area:, errors: {links: [error.message]},
                                   rows: rows.map { {page_id: _1["page_id"].to_s.empty? ? nil : _1["page_id"].to_i,
                                                     url: _1["url"].to_s, labels: _1["labels"] || {}} },
-                                  pages: page_repo.summaries(language: "en").values.sort_by(&:title),
+                                  pages: page_repo.summaries(language: language_repo.default_code).values.sort_by(&:title),
                                   languages: language_repo.all.select(&:enabled))
           end
 

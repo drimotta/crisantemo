@@ -62,6 +62,17 @@ class PostEditorTest < DBTest
     assert_equal %w[ruby web], detail.tags
   end
 
+  test "a new post starts in the default language, and its new tags are named in it" do
+    make_default_language("pt-br")
+
+    id = create(tags: "novo").value!
+
+    assert_equal ["pt-br"], Hanami.app["repos.admin_post_repo"].find(id).translations.keys
+    tag_id = Hanami.app["relations.tags"].dataset.where(slug: "novo").get(:id)
+    assert_equal [["pt-br", "novo"]], Hanami.app["relations.tag_names"].dataset.where(tag_id:)
+      .select_map([:language_code, :name])
+  end
+
   test "rejects invalid input" do
     result = create(slug: "Bad Slug", title: "", body: "![](http://x.example/a.jpg)")
 

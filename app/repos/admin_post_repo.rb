@@ -5,6 +5,8 @@ module Crisantemo
     # Posts as the admin panel sees them: every post (drafts, scheduled
     # and deleted included), each translation's state, and version history.
     class AdminPostRepo < Crisantemo::DB::Repo
+      include Deps["repos.language_repo"]
+
       # One saved version of a translation.
       Version = Data.define(:id, :translation_id, :language, :post_id, :title, :abstract, :lead,
                             :body, :image_alt, :minor, :created_at, :published_at, :user_id, :user_name)
@@ -32,11 +34,13 @@ module Crisantemo
       # A row of the admin post list.
       Row = Data.define(:id, :slug, :title, :published_at, :deleted_at, :states)
 
-      # @return [Array<Row>] newest first; `states` maps language => state
+      # @return [Array<Row>] newest first; `states` maps language => state;
+      #   titled in the default language, or any
       def list
+        default = language_repo.default_code
         details = db[:posts].order(Sequel.desc(:published_at), Sequel.desc(:id)).select_map(:id).map { find(_1) }
         details.map { |detail|
-          title = (detail.translations["en"] || detail.translations.values.first)&.latest&.title
+          title = (detail.translations[default] || detail.translations.values.first)&.latest&.title
           Row.new(id: detail.id, slug: detail.slug, title:, published_at: detail.published_at,
                   deleted_at: detail.deleted_at, states: detail.translations.transform_values(&:state))
         }

@@ -17,7 +17,7 @@ module Crisantemo
 
     # @return [String] the language code chosen by Web::LanguageSuffix
     def language(request)
-      request.env.fetch(Web::LanguageSuffix::ENV_KEY, Web::LanguageSuffix::DEFAULT)
+      Web::LanguageSuffix.language(request.env)
     end
 
     # The i18n locale is thread-local and threads are reused across
@@ -43,7 +43,8 @@ module Crisantemo
 
     # @return [String] a public path under the mount path, in `language`
     def localized_path(request, path, language: language(request))
-      Web::Paths.localized(path, language:, script_name: request.env["SCRIPT_NAME"].to_s)
+      Web::Paths.localized(path, language:, default: Web::LanguageSuffix.default_language(request.env),
+                                 script_name: request.env["SCRIPT_NAME"].to_s)
     end
   end
 end

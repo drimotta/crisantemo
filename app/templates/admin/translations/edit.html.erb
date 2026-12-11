@@ -30,10 +30,34 @@
 
 <section aria-labelledby="edit-heading">
   <h2 id="edit-heading">Content</h2>
-  <form method="post" action="<%= base %>" class="admin-form" novalidate>
+  <%# The post editor's groups, without the post-wide fields (slug, date,
+      tags, image file), which are edited on the post's page. The image
+      shows read-only, above its description in this language. %>
+  <form method="post" action="<%= base %>" class="admin-form post-editor" novalidate>
     <input type="hidden" name="_csrf" value="<%= csrf_token %>">
     <%= render "admin/shared/error_summary", errors: %>
-    <%= render "admin/posts/content_fields", form:, errors: %>
+    <div class="post-editor-group">
+      <%= render "admin/posts/title_field", form:, errors: %>
+    </div>
+    <hr>
+    <div class="post-editor-group">
+      <% if current_image %>
+        <figure class="image-frame has-image">
+          <img src="<%= request.env["SCRIPT_NAME"] %><%= current_image.path %>" alt=""
+               width="<%= current_image.width %>" height="<%= current_image.height %>">
+        </figure>
+      <% end %>
+      <%= render "admin/posts/image_alt_field", form:, errors: %>
+      <%= render "admin/posts/abstract_field", form:, errors: %>
+    </div>
+    <hr>
+    <div class="post-editor-group">
+      <%= render "admin/posts/lead_field", form:, errors: %>
+    </div>
+    <hr>
+    <div class="post-editor-group">
+      <%= render "admin/posts/body_field", form:, errors: %>
+    </div>
     <p><button type="submit">Save as draft</button></p>
   </form>
 </section>

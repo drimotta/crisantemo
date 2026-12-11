@@ -2,35 +2,48 @@
     Locals: name, label, value (nil to leave empty), errors (Hash of
     field => messages), and optionally type ("text"), hint, autocomplete,
     accept (for type "file"), required (false), textarea (false), rows (8),
-    maxlength (none).
+    maxlength (none), placeholder (none), input_class (extra classes on
+    the input), data (Hash of data-* attributes on the input) and bare
+    (false).
+    A bare field (the post editor's) has no visible caption or hint: both
+    stay in the page, visually hidden, for assistive tech, and the input
+    gets the "bare" class (borderless, see admin.css).
     Messages are linked with
     aria-describedby and mark the field aria-invalid. %>
 <% field_type = defined?(type) && type ? type : "text" %>
+<% is_bare = defined?(bare) && bare %>
 <% messages = Array((errors || {})[name.to_sym] || (errors || {})[name.to_s]) %>
 <% field_id = "field-#{name.to_s.gsub(/[^a-z0-9]+/i, "-")}" %>
 <% described = [] %>
 <% described << "#{field_id}-hint" if defined?(hint) && hint %>
 <% described << "#{field_id}-error" unless messages.empty? %>
-<p class="field">
-  <label for="<%= field_id %>"><%= label %></label>
+<% classes = [("bare" if is_bare), (input_class if defined?(input_class))].compact.join(" ") %>
+<%# Shared by both branches below: class, placeholder, data-*, required,
+    validity and descriptions. %>
+<% common = [] %>
+<% common << %(class="#{h(classes)}") unless classes.empty? %>
+<% common << %(placeholder="#{h(placeholder)}") if defined?(placeholder) && placeholder %>
+<% (defined?(data) && data ? data : {}).each { |key, val| common << %(data-#{h(key.to_s.tr("_", "-"))}="#{h(val)}") } %>
+<% common << "required" if defined?(required) && required %>
+<% common << %(aria-invalid="true") unless messages.empty? %>
+<% common << %(aria-describedby="#{described.join(" ")}") unless described.empty? %>
+<% attributes = common.join(" ").html_safe %>
+<p class="field<%= " field-bare" if is_bare %>">
+  <label for="<%= field_id %>"<%= ' class="sr-only"'.html_safe if is_bare %>><%= label %></label>
   <% if defined?(hint) && hint %>
-    <span class="hint" id="<%= field_id %>-hint"><%= hint %></span>
+    <span class="<%= is_bare ? "sr-only" : "hint" %>" id="<%= field_id %>-hint"><%= hint %></span>
   <% end %>
   <% if defined?(textarea) && textarea %>
     <textarea id="<%= field_id %>" name="<%= name %>" rows="<%= defined?(rows) && rows ? rows : 8 %>"
       <% if defined?(maxlength) && maxlength %>maxlength="<%= maxlength %>"<% end %>
-      <%= 'required'.html_safe if defined?(required) && required %>
-      <%= %(aria-invalid="true").html_safe unless messages.empty? %>
-      <%= %(aria-describedby="#{described.join(" ")}").html_safe unless described.empty? %>><%= value %></textarea>
+      <%= attributes %>><%= value %></textarea>
   <% else %>
     <input id="<%= field_id %>" name="<%= name %>" type="<%= field_type %>"
       <% unless value.nil? %>value="<%= value %>"<% end %>
       <% if defined?(autocomplete) && autocomplete %>autocomplete="<%= autocomplete %>"<% end %>
       <% if defined?(accept) && accept %>accept="<%= accept %>"<% end %>
       <% if defined?(maxlength) && maxlength %>maxlength="<%= maxlength %>"<% end %>
-      <%= 'required'.html_safe if defined?(required) && required %>
-      <%= %(aria-invalid="true").html_safe unless messages.empty? %>
-      <%= %(aria-describedby="#{described.join(" ")}").html_safe unless described.empty? %>>
+      <%= attributes %>>
   <% end %>
   <% unless messages.empty? %>
     <span class="error" id="<%= field_id %>-error"><%= label %> <%= messages.join(", ") %>.</span>

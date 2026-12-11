@@ -1,13 +1,14 @@
-<%# The language a new post's first draft is written in.
+<%# The language a new post's first draft is written in, as a bare select
+    in the post editor's meta row (its caption is visually hidden).
     Locals: form (:language holds the chosen code), errors, languages
     (the enabled ones). The default language is preselected; others are
     allowed, and readers of the remaining languages then get the post as
     a fallback. %>
 <% messages = Array((errors || {})[:language]) %>
-<p class="field">
-  <label for="field-language">Language</label>
-  <span class="hint" id="field-language-hint">The language of this first draft. Add translations from the post's page.</span>
-  <select id="field-language" name="language"
+<p class="field field-bare">
+  <label for="field-language" class="sr-only">Language</label>
+  <span class="sr-only" id="field-language-hint">The language of this first draft. Add translations from the post's page.</span>
+  <select id="field-language" name="language" class="bare"
           aria-describedby="field-language-hint<%= " field-language-error" unless messages.empty? %>"
           <%= %(aria-invalid="true").html_safe unless messages.empty? %>>
     <% languages.each do |lang| %>

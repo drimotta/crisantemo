@@ -1,26 +1,44 @@
-<%# The post's optional image: a file upload.
+<%# The post's optional image, picked in a 16:10 frame (the image is
+    cropped to fill it; admin/image_picker.js previews a newly chosen or
+    dropped file in it). The frame is the file input's label; the input
+    itself is visually hidden but keeps keyboard focus.
     Locals: form (with :image_cache and :image_filename when a file waits
     from a failed save), errors, current_image (Content::PostImage::Image
     or nil). A waiting file travels in a hidden field, so it needn't be
     chosen again. A post with an image offers to remove it. %>
 <% pending = !form[:image_cache].to_s.empty? %>
-<% if current_image %>
-  <figure class="image-preview">
-    <img src="<%= request.env["SCRIPT_NAME"] %><%= current_image.path %>" alt=""
-         width="<%= current_image.width %>" height="<%= current_image.height %>">
-    <figcaption>Current image<%= ": #{current_image.filename}" if current_image.filename %></figcaption>
-  </figure>
-  <p class="field">
-    <input type="checkbox" id="field-remove-image" name="remove_image" value="1">
-    <label for="field-remove-image">Remove the image</label>
-  </p>
-<% end %>
-<% if pending %>
-  <input type="hidden" name="image_cache" value="<%= form[:image_cache] %>">
-  <p class="hint" role="status">Chosen: <%= form[:image_filename] %>. It is kept until you save.</p>
-<% end %>
-<%= render "admin/shared/field", name: "image", label: current_image || pending ? "Replace image" : "Image",
-           type: "file", accept: Crisantemo::PostImageUploader::TYPES.keys.join(","), value: nil, errors:,
-           hint: "Optional. #{Crisantemo::PostImageUploader::FORMAT_NAMES}, up to " \
-                 "#{Crisantemo::PostImageUploader::MAX_SIZE / 1024 / 1024} MB. " \
-                 "Shown below the title and date, on the post and in listings." %>
+<% messages = Array((errors || {})[:image]) %>
+<% formats = "#{Crisantemo::PostImageUploader::FORMAT_NAMES}, up to " \
+             "#{Crisantemo::PostImageUploader::MAX_SIZE / 1024 / 1024} MB" %>
+<div class="image-picker" data-image-picker>
+  <input type="file" id="field-image" name="image" class="image-input"
+         accept="<%= Crisantemo::PostImageUploader::TYPES.keys.join(",") %>"
+         aria-describedby="field-image-hint<%= " field-image-error" unless messages.empty? %>"
+         <%= %(aria-invalid="true").html_safe unless messages.empty? %>>
+  <label for="field-image" class="image-frame<%= " has-image" if current_image %>">
+    <% if current_image %>
+      <img src="<%= request.env["SCRIPT_NAME"] %><%= current_image.path %>" alt="" data-image-preview
+           width="<%= current_image.width %>" height="<%= current_image.height %>">
+    <% else %>
+      <img alt="" data-image-preview hidden>
+    <% end %>
+    <span class="image-frame-prompt">
+      <%= render "admin/shared/icon", name: "image" %>
+      <span data-image-label><%= current_image || pending ? "Replace image" : "Choose an image" %></span>
+      <span class="hint" id="field-image-hint">Optional. <%= formats %>.</span>
+    </span>
+  </label>
+  <% if pending %>
+    <input type="hidden" name="image_cache" value="<%= form[:image_cache] %>">
+    <p class="hint" role="status">Chosen: <%= form[:image_filename] %>. It is kept until you save.</p>
+  <% end %>
+  <% unless messages.empty? %>
+    <p class="error" id="field-image-error">Image <%= messages.join(", ") %>.</p>
+  <% end %>
+  <% if current_image %>
+    <p class="image-remove">
+      <input type="checkbox" id="field-remove-image" name="remove_image" value="1">
+      <label for="field-remove-image">Remove the image</label>
+    </p>
+  <% end %>
+</div>

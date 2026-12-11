@@ -1,0 +1,4 @@
+<%# The post's title, set like the published post's heading (.post-title,
+    shared with posts/show). Locals: form, errors. %>
+<%= render "admin/shared/field", name: "title", label: "Title", value: form[:title], errors:, required: true,
+           bare: true, placeholder: "Title", input_class: "post-title", autocomplete: "off" %>

@@ -28,11 +28,16 @@
 
 <section aria-labelledby="details-heading">
   <h2 id="details-heading">Slug, date, tags and image</h2>
-  <form method="post" action="<%= base %>" class="admin-form" enctype="multipart/form-data" novalidate>
+  <form method="post" action="<%= base %>" class="admin-form post-editor" enctype="multipart/form-data" novalidate>
     <input type="hidden" name="_csrf" value="<%= csrf_token %>">
     <%= render "admin/shared/error_summary", errors: %>
-    <%= render "admin/posts/meta_fields", form:, errors:, time_zone: %>
-    <%= render "admin/posts/image_field", form:, errors:, current_image: %>
+    <div class="post-editor-group">
+      <%= render "admin/posts/meta_fields", form:, errors:, time_zone:, languages: nil %>
+    </div>
+    <hr>
+    <div class="post-editor-group">
+      <%= render "admin/posts/image_field", form:, errors:, current_image: %>
+    </div>
     <% unless post.old_slugs.empty? %>
       <p class="hint">Old slugs, redirecting here: <%= post.old_slugs.join(", ") %></p>
     <% end %>

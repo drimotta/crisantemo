@@ -5,8 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title><%= page_title %> · Crisantemo admin</title>
-    <%= javascript_tag "theme/app" %>
-    <%= stylesheet_tag "app" %>
+    <%# mounted_asset_url, not javascript_tag/stylesheet_tag: Hanami's tags
+        ignore the mount path (SCRIPT_NAME). %>
+    <script src="<%= mounted_asset_url("theme/app.js") %>"></script>
+    <link rel="stylesheet" href="<%= mounted_asset_url("app.css") %>">
   </head>
   <% base = "#{request.env["SCRIPT_NAME"]}/admin" %>
   <% if current_user %>

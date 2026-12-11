@@ -17,6 +17,8 @@ module Crisantemo
     # - A slug change keeps the old slug, which then redirects.
     # - A post may have an accompanying image (an upload). While it has
     #   one, every version of a translation describes it with alt text.
+    # - An abstract is at most MAX_ABSTRACT characters, short enough for
+    #   social media embeds (it becomes the page's og:description).
     #
     # Methods return Success(value) or Failure(errors), where errors maps a
     # field to its messages.
@@ -26,6 +28,7 @@ module Crisantemo
                    "repos.language_repo", "relations.posts"]
 
       MAX_TITLE = 200
+      MAX_ABSTRACT = 140
       TAG_FORMAT = SlugPolicy::FORMAT
 
       # Creates a post with its first draft, in the default language or in
@@ -42,7 +45,7 @@ module Crisantemo
                  language: nil)
         language = language.to_s.strip.empty? ? language_repo.default_code : language.to_s
         errors = meta_errors(slug:, published_at:, tags:).merge(image_errors(image))
-          .merge(content_errors(title:, body:, image_alt:, image: !image.file.nil?))
+          .merge(content_errors(title:, abstract:, body:, image_alt:, image: !image.file.nil?))
           .merge(language_errors(language))
         return Failure(errors) unless errors.empty?
 
@@ -91,7 +94,7 @@ module Crisantemo
         return Failure(errors) unless errors.empty?
 
         image = !db[:posts].where(id:).get(:image_data).nil?
-        errors = content_errors(title:, body:, image_alt:, image:)
+        errors = content_errors(title:, abstract:, body:, image_alt:, image:)
         return Failure(errors) unless errors.empty?
 
         db.transaction do
@@ -177,8 +180,12 @@ module Crisantemo
 
       # @param image [Boolean] whether the post has (or is getting) an
       #   image, which then needs alt text
-      def content_errors(title:, body:, image_alt:, image:)
+      def content_errors(title:, abstract:, body:, image_alt:, image:)
         errors = {}
+        # Counted as characters after trimming, as stored (see insert_version).
+        if abstract.to_s.strip.length > MAX_ABSTRACT
+          errors[:abstract] = ["must be at most #{MAX_ABSTRACT} characters"]
+        end
         errors[:image_alt] = ["must be filled"] if image && image_alt.to_s.strip.empty?
         if title.to_s.strip.empty?
           errors[:title] = ["must be filled"]

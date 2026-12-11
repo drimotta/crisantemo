@@ -78,6 +78,13 @@ class AdminPostsTest < AdminRequestTest
     [file, alt].each { assert html.at_css("label[for='#{_1["id"]}']"), "#{_1["name"]} needs a label" }
   end
 
+  test "the abstract field stops at 140 characters" do
+    admin_get "/admin/posts/new"
+
+    assert_equal "140", html.at_css("textarea[name=abstract]")["maxlength"]
+    assert_includes html.at_css("main form").text, "140 characters"
+  end
+
   test "saves a post without an image" do
     create_via_form("image" => nil, "image_alt" => "")
 

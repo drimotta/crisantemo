@@ -107,6 +107,19 @@ class PostEditorTest < DBTest
     assert_nil find("hello").image
   end
 
+  test "an abstract is at most 140 characters, to fit social media embeds" do
+    first = create(abstract: "ã" * 140)
+    assert first.success?, "140 characters, accents counting once"
+
+    result = create(slug: "longer", abstract: "a" * 141)
+    assert_equal ["must be at most 140 characters"], result.failure[:abstract]
+
+    id = first.value!
+    result = @editor.save_translation(id, language: "pt-br", title: "Olá", image_alt: "Alt", abstract: "a" * 141,
+                                          lead: "", body: "Corpo.", user_id: @user_id)
+    assert_equal ["must be at most 140 characters"], result.failure[:abstract]
+  end
+
   test "an image needs its alt text" do
     result = create(image_alt: " ")
 

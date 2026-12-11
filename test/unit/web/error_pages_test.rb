@@ -59,6 +59,12 @@ class ErrorPagesTest < Hanami::Minitest::Test
     assert_equal "error page 500 /__error", body
   end
 
+  test "treats the router's not-found error (raised in production) as a 404" do
+    status, _, body = call(app { raise Hanami::Router::NotFoundError.new({"PATH_INFO" => "/x"}) })
+
+    assert_equal [404, "error page 404 /__error"], [status, body]
+  end
+
   test "serves the pre-rendered page when the error page itself fails" do
     broken = ->(_env) { raise "database unavailable" }
 

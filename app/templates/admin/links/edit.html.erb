@@ -5,11 +5,19 @@
   <input type="hidden" name="_csrf" value="<%= csrf_token %>">
   <%= render "admin/shared/error_summary", errors: %>
   <p class="hint">Each link points to a static page or to an external http(s) URL with a label per language.
-     Leave a row empty to skip it. Lower positions come first.</p>
+     Fill in a new link to add it; new links without a position go last.
+     Lower positions come first.</p>
 
+  <%# Saved links and blank rows for new ones are numbered apart; a new row
+      has no position (it goes last) and nothing to remove, so it never
+      reads as a saved, empty link. %>
+  <% saved_count = rows.count { !_1[:new] } %>
   <% rows.each_with_index do |row, index| %>
-    <fieldset class="link-row">
-      <legend>Link <%= index + 1 %></legend>
+    <% if row[:new] && index == saved_count %>
+      <h2>Add links</h2>
+    <% end %>
+    <fieldset class="link-row<%= " link-row-new" if row[:new] %>">
+      <legend><%= row[:new] ? "New link #{index - saved_count + 1}" : "Link #{index + 1}" %></legend>
       <p class="field">
         <label for="link-<%= index %>-page">Static page</label>
         <select id="link-<%= index %>-page" name="links[<%= index %>][page_id]">
@@ -24,11 +32,14 @@
         <%= render "admin/shared/field", name: "links[#{index}][labels][#{lang.code}]", label: "Label (#{lang.name})",
                    value: row[:labels][lang.code].to_s, errors: {} %>
       <% end %>
-      <%= render "admin/shared/field", name: "links[#{index}][position]", label: "Position", type: "number", value: (index + 1).to_s, errors: {} %>
-      <p>
-        <input type="checkbox" id="link-<%= index %>-remove" name="links[<%= index %>][remove]" value="1">
-        <label for="link-<%= index %>-remove">Remove this link</label>
-      </p>
+      <%= render "admin/shared/field", name: "links[#{index}][position]", label: "Position", type: "number",
+                 value: row[:new] ? "" : (index + 1).to_s, errors: {} %>
+      <% unless row[:new] %>
+        <p>
+          <input type="checkbox" id="link-<%= index %>-remove" name="links[<%= index %>][remove]" value="1">
+          <label for="link-<%= index %>-remove">Remove this link</label>
+        </p>
+      <% end %>
     </fieldset>
   <% end %>
 

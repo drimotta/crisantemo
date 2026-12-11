@@ -143,5 +143,7 @@ class AdminSettingsTest < AdminRequestTest
 
     assert_equal 422, last_response.status
     assert html.at_css("[role=alert]")
+    legends = html.css("form[action='/admin/settings/links/sidebar'] fieldset legend").map(&:text)
+    assert_equal ["Link 1", "New link 1", "New link 2"], legends
   end
 end

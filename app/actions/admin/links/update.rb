@@ -29,13 +29,28 @@ module Crisantemo
           rescue ArgumentError => error
             response.status = 422
             response.render(view, area:, errors: {links: [error.message]},
-                                  rows: rows.map { {page_id: _1["page_id"].to_s.empty? ? nil : _1["page_id"].to_i,
-                                                    url: _1["url"].to_s, labels: _1["labels"] || {}} },
+                                  # Filled rows first, as in Edit, so blank ones stay grouped
+                                  # under "Add links" with their own numbering.
+                                  rows: rows.map { to_row(_1) }.partition { !_1[:new] }.flatten(1),
                                   pages: page_repo.summaries(language: "en").values.sort_by(&:title),
                                   languages: language_repo.all.select(&:enabled))
           end
 
           private
+
+          # Turns a submitted row back into an editor row, for re-rendering
+          # the form after an error.
+          #
+          # @param row [Hash{String => Object}] submitted fields
+          # @return [Hash] page_id, url, labels and new (see Edit)
+          def to_row(row)
+            page_id = row["page_id"].to_s.empty? ? nil : row["page_id"].to_i
+            url = row["url"].to_s
+            labels = row["labels"] || {}
+            # A row left empty is still a place for a new link, as in Edit.
+            blank = page_id.nil? && url.strip.empty? && labels.values.all? { _1.to_s.strip.empty? }
+            {page_id:, url:, labels:, new: blank}
+          end
 
           def to_link(row)
             if row["page_id"].to_s.empty?

@@ -1,0 +1,192 @@
+# frozen_string_literal: true
+
+require "dry/monads"
+
+module Crisantemo
+  module Content
+    # Every change an admin makes to posts: creating them, saving and
+    # publishing translations, scheduling, slugs, tags, version restores,
+    # soft deletion.
+    #
+    # Rules (docs/user-stories/v0.1.0/03-writing-posts.md):
+    # - Every save adds a version; history is never rewritten.
+    # - A saved version is a draft until published; readers see the
+    #   translation's published version only.
+    # - Translations are published independently.
+    # - A minor edit doesn't move the "edited on" date.
+    # - A slug change keeps the old slug, which then redirects.
+    #
+    # Methods return Success(value) or Failure(errors), where errors maps a
+    # field to its messages.
+    class PostEditor
+      include Dry::Monads[:result]
+      include Deps["clock", "content.slug_policy", "content.image_check", "repos.settings_repo",
+                   "repos.language_repo", "relations.posts"]
+
+      MAX_TITLE = 200
+      TAG_FORMAT = SlugPolicy::FORMAT
+
+      # Creates a post with an English draft.
+      #
+      # @param tags [String] comma-separated tag slugs
+      # @return [Success(Integer)] the post id
+      def create(slug:, published_at:, tags:, user_id:, title:, abstract:, lead:, body:)
+        errors = meta_errors(slug:, published_at:, tags:).merge(content_errors(title:, body:))
+        return Failure(errors) unless errors.empty?
+
+        db.transaction do
+          now = clock.call
+          id = db[:posts].insert(published_at:, created_at: now, updated_at: now)
+          db[:slugs].insert(slug:, post_id: id, current: true)
+          translation_id = db[:post_translations].insert(post_id: id, language_code: "en")
+          insert_version(translation_id, user_id:, title:, abstract:, lead:, body:)
+          replace_tags(id, tags)
+          Success(id)
+        end
+      end
+
+      # Updates slug, publication date and tags.
+      #
+      # @return [Success(Integer)]
+      def update(id, slug:, published_at:, tags:)
+        return Failure(post: ["not found"]) unless db[:posts].where(id:).count.positive?
+
+        errors = meta_errors(slug:, published_at:, tags:, post_id: id)
+        return Failure(errors) unless errors.empty?
+
+        db.transaction do
+          change_slug(id, slug)
+          db[:posts].where(id:).update(published_at:, updated_at: clock.call)
+          replace_tags(id, tags)
+        end
+        Success(id)
+      end
+
+      # Saves a new version of a translation, creating the translation if
+      # needed. The version is a draft until published.
+      #
+      # @return [Success(Integer)] the version id
+      def save_translation(id, language:, title:, abstract:, lead:, body:, user_id:)
+        return Failure(post: ["not found"]) unless db[:posts].where(id:).count.positive?
+        unless language_repo.all.any? { _1.code == language && _1.enabled }
+          return Failure(language: ["is not an enabled language"])
+        end
+
+        errors = content_errors(title:, body:)
+        return Failure(errors) unless errors.empty?
+
+        db.transaction do
+          translation_id = db[:post_translations].where(post_id: id, language_code: language).get(:id) ||
+                           db[:post_translations].insert(post_id: id, language_code: language)
+          Success(insert_version(translation_id, user_id:, title:, abstract:, lead:, body:))
+        end
+      end
+
+      # Publishes the newest version of a translation.
+      #
+      # @param minor [Boolean] a minor edit doesn't change the edit note
+      # @return [Success(Integer)] the published version id
+      def publish(id, language:, minor: false)
+        translation = db[:post_translations].where(post_id: id, language_code: language).first
+        return Failure(translation: ["not found"]) unless translation
+
+        latest = db[:post_versions].where(post_translation_id: translation[:id]).order(Sequel.desc(:id)).first
+        return Success(latest[:id]) if translation[:published_version_id] == latest[:id]
+
+        db.transaction do
+          db[:post_versions].where(id: latest[:id]).update(published_at: clock.call, minor:)
+          db[:post_translations].where(id: translation[:id]).update(published_version_id: latest[:id])
+        end
+        Success(latest[:id])
+      end
+
+      # Copies an old version into a new draft version.
+      #
+      # @return [Success(Integer)] the new version id
+      def restore_version(version_id, user_id:)
+        version = db[:post_versions].where(id: version_id).first
+        return Failure(version: ["not found"]) unless version
+
+        Success(insert_version(version[:post_translation_id], user_id:, title: version[:title],
+                                                              abstract: version[:abstract], lead: version[:lead],
+                                                              body: version[:body]))
+      end
+
+      # Soft-deletes a post: every URL answers 404 until restored.
+      def delete(id) = set_deleted(id, clock.call)
+
+      # Restores a soft-deleted post.
+      def restore(id) = set_deleted(id, nil)
+
+      private
+
+      def db = posts.dataset.db
+
+      def set_deleted(id, deleted_at)
+        updated = db[:posts].where(id:).update(deleted_at:, updated_at: clock.call)
+        updated.positive? ? Success(id) : Failure(post: ["not found"])
+      end
+
+      def insert_version(translation_id, user_id:, title:, abstract:, lead:, body:)
+        db[:post_versions].insert(
+          post_translation_id: translation_id, user_id:,
+          title: title.to_s.strip, abstract: blank_to_nil(abstract), lead: blank_to_nil(lead),
+          body: body.to_s, created_at: clock.call
+        )
+      end
+
+      def blank_to_nil(value) = value.to_s.strip.empty? ? nil : value.to_s.strip
+
+      def meta_errors(slug:, published_at:, tags:, post_id: nil)
+        errors = {}
+        if (problem = slug_policy.problem(slug.to_s, post_id:))
+          errors[:slug] = [problem]
+        end
+        errors[:published_at] = ["must be a valid date and time"] unless published_at.is_a?(Time)
+        bad_tags = parse_tags(tags).reject { TAG_FORMAT.match?(_1) }
+        errors[:tags] = ["must be lowercase words joined by hyphens: #{bad_tags.join(", ")}"] unless bad_tags.empty?
+        errors
+      end
+
+      def content_errors(title:, body:)
+        errors = {}
+        if title.to_s.strip.empty?
+          errors[:title] = ["must be filled"]
+        elsif title.to_s.strip.length > MAX_TITLE
+          errors[:title] = ["must be at most #{MAX_TITLE} characters"]
+        end
+        problems = image_check.call(body.to_s, allowed_hosts: settings_repo.site.image_hosts)
+        errors[:body] = problems unless problems.empty?
+        errors
+      end
+
+      def parse_tags(tags) = tags.to_s.split(",").map { _1.strip.downcase }.reject(&:empty?).uniq
+
+      # Makes `slug` current. A post's own old slug is reused; any other new
+      # slug is added. Earlier slugs stay, pointing to the post (no chains).
+      def change_slug(id, slug)
+        return if db[:slugs].where(post_id: id, current: true).get(:slug) == slug
+
+        db[:slugs].where(post_id: id).update(current: false)
+        if db[:slugs].where(post_id: id, slug:).count.positive?
+          db[:slugs].where(post_id: id, slug:).update(current: true)
+        else
+          db[:slugs].insert(slug:, post_id: id, current: true)
+        end
+      end
+
+      # Tags are created on first use, named after their slug in English
+      # until renamed in the tag admin.
+      def replace_tags(id, tags)
+        db[:post_tags].where(post_id: id).delete
+        parse_tags(tags).each do |tag_slug|
+          tag_id = db[:tags].where(slug: tag_slug).get(:id) || db[:tags].insert(slug: tag_slug)
+          if db[:tag_names].where(tag_id:, language_code: "en").count.zero?
+            db[:tag_names].insert(tag_id:, language_code: "en", name: tag_slug)
+          end
+          db[:post_tags].insert(post_id: id, tag_id:)
+        end
+      end
+    end
+  end
+end

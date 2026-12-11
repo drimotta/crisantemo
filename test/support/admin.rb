@@ -10,7 +10,6 @@ class AdminRequestTest < RequestTest
 
   def setup
     super
-    Hanami.app["rate_limiter"].clear
     create_language("en", name: "English")
   end
 

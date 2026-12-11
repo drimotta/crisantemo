@@ -7,7 +7,6 @@ class SearchTest < RequestTest
   setup do
     create_language("en", name: "English")
     create_language("pt-br", name: "Português", position: 1)
-    Hanami.app["rate_limiter"].clear
   end
 
   def titles = html.css("main article h2 a").map(&:text)

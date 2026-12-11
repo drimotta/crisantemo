@@ -14,7 +14,6 @@ class InjectionTest < RequestTest
   setup do
     create_language("en", name: "English")
     create_post(slug: "hello", translations: {"en" => {title: "Hello"}})
-    Hanami.app["rate_limiter"].clear
   end
 
   test "hostile slugs, tags, months and page numbers are answered without errors" do

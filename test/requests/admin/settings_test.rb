@@ -232,6 +232,33 @@ class AdminSettingsTest < AdminRequestTest
     assert_empty new_rows.flat_map { _1.css("input[name$='[remove]']").to_a }
   end
 
+  test "saved links are reorderable, with hidden move buttons over the position fields" do
+    page_id = create_page(slug: "about", translations: {"en" => {title: "About"}})
+    Hanami.app["repos.link_repo"].replace(area: "footer", links: [
+      {page_id:}, {url: "https://bsky.app/profile/me", labels: {"en" => "Bluesky"}}
+    ])
+
+    admin_get "/admin/settings/links/footer"
+    list = html.at_css("[data-reorder]")
+    assert list, "saved links sit in a reorderable list"
+    status = html.at_css("##{list["data-reorder-status"]}")
+    assert_equal "status", status["role"], "moves are announced in a live region"
+    items = list.css("[data-reorder-item]")
+    assert_equal %w[About Bluesky], items.map { _1["data-label"] }
+
+    items.each_with_index do |item, index|
+      position = item.at_css("[data-position-field] input[type=number][name='links[#{index}][position]']")
+      assert_equal (index + 1).to_s, position["value"], "the numbers still order links without scripts"
+      %w[up down].each do |direction|
+        button = item.at_css("button[type=button][data-move=#{direction}]")
+        assert button&.key?("hidden"), "#{item["data-label"]} has a hidden Move #{direction} button"
+        assert_includes button.text, "Move #{item["data-label"]} #{direction}"
+      end
+    end
+    assert_empty list.css("fieldset.link-row-new"), "blank rows for new links are not reordered"
+    assert_equal 3, html.css("fieldset.link-row-new").size
+  end
+
   test "rejects unsafe link URLs" do
     admin_get "/admin/settings/links/sidebar"
     submit_form("form[action='/admin/settings/links/sidebar']",

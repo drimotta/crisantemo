@@ -16,6 +16,17 @@ module Crisantemo
       "Admin"
     end
 
+    # The navigation section the current page belongs to ("dashboard",
+    # "posts", ...), highlighted in the sidebar. Versions belong to posts.
+    SECTIONS = %w[posts pages tags settings users].freeze
+
+    expose :current_section, layout: true do |context:|
+      segment = context.request.env["PATH_INFO"].to_s.split("/")[2]
+      next "posts" if segment == "versions"
+
+      SECTIONS.include?(segment) ? segment : "dashboard"
+    end
+
     # Messages shown after a redirect, chosen by a code in the query string
     # (?notice=saved or ?error=last_user). Unknown codes show nothing.
     NOTICES = {

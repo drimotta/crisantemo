@@ -1,0 +1,19 @@
+<%# A 20px line icon, decorative (aria-hidden). Local: name. Drawn for this
+    app on a 24x24 grid; stroke follows the text colour. %>
+<% paths = {
+  "dashboard" => "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z",
+  "posts" => "M6 3h9l3 3v15H6zM15 3v3h3M9 11h6M9 15h6M9 19h4",
+  "pages" => "M8 3h10v14H8zM6 7H4v14h10v-2",
+  "tags" => "M3 12V4h8l10 10-8 8zM7.5 8.5h.01",
+  "settings" => "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4",
+  "users" => "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7.5M22 21v-1a6 6 0 0 0-4-5.6",
+  "external" => "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
+  "sign-out" => "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
+  "plus" => "M12 5v14M5 12h14",
+  "published" => "M5 12l4 4 10-10",
+  "draft" => "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+  "scheduled" => "M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
+  "deleted" => "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"
+} %>
+<svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="<%= paths.fetch(name) %>"/></svg>

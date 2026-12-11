@@ -1,0 +1,11 @@
+<%# A post's translation states as badges, plus "scheduled" for a future
+    date. Locals: post (AdminPostRepo::Row), now. %>
+<% labels = {draft: "draft", published: "published", changed: "unpublished changes"} %>
+<span class="badges">
+  <% post.states.each do |code, state| %>
+    <span class="badge badge-<%= state %>"><%= code %>: <%= labels.fetch(state) %></span>
+  <% end %>
+  <% if post.published_at > now %>
+    <span class="badge badge-scheduled">scheduled</span>
+  <% end %>
+</span>

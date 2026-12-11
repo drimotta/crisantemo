@@ -5,40 +5,72 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title><%= page_title %> · Crisantemo admin</title>
-    <script src="<%= mounted_asset_url("theme/app.js") %>"></script>
-    <link rel="stylesheet" href="<%= mounted_asset_url("app.css") %>">
+    <%= javascript_tag "theme/app" %>
+    <%= stylesheet_tag "app" %>
   </head>
-  <body class="admin bg-paper text-ink dark:bg-ink dark:text-paper">
-    <a class="skip-link" href="#content">Skip to content</a>
+  <% base = "#{request.env["SCRIPT_NAME"]}/admin" %>
+  <% if current_user %>
+    <body class="admin">
+      <a class="skip-link" href="#content">Skip to content</a>
+      <div class="admin-app">
+        <aside class="admin-sidebar">
+          <a class="admin-brand" href="<%= base %>">
+            <span class="admin-brand-mark" aria-hidden="true">✿</span>
+            <span>Crisantemo</span>
+          </a>
+          <nav aria-label="Admin">
+            <ul>
+              <% [["dashboard", "Dashboard", ""], ["posts", "Posts", "/posts"], ["pages", "Pages", "/pages"],
+                  ["tags", "Tags", "/tags"], ["settings", "Settings", "/settings"], ["users", "Users", "/users"]].each do |key, label, path| %>
+                <li>
+                  <a href="<%= base %><%= path %>" <%= 'aria-current="page"'.html_safe if current_section == key %>>
+                    <%= render "admin/shared/icon", name: key %>
+                    <span><%= label %></span>
+                  </a>
+                </li>
+              <% end %>
+            </ul>
+          </nav>
+        </aside>
 
-    <header class="px-6 py-4">
-      <% if current_user %>
-        <nav aria-label="Admin">
-          <ul class="admin-nav">
-            <li><a href="<%= request.env["SCRIPT_NAME"] %>/admin">Dashboard</a></li>
-            <li><a href="<%= request.env["SCRIPT_NAME"] %>/admin/posts">Posts</a></li>
-            <li><a href="<%= request.env["SCRIPT_NAME"] %>/admin/pages">Pages</a></li>
-            <li><a href="<%= request.env["SCRIPT_NAME"] %>/admin/tags">Tags</a></li>
-            <li><a href="<%= request.env["SCRIPT_NAME"] %>/admin/settings">Settings</a></li>
-            <li><a href="<%= request.env["SCRIPT_NAME"] %>/admin/users">Users</a></li>
-            <li><a href="<%= request.env["SCRIPT_NAME"] %>/">View site</a></li>
-          </ul>
-        </nav>
-        <p class="signed-in">
-          Signed in as <strong><%= current_user.display_name %></strong>
-        </p>
-        <form method="post" action="<%= request.env["SCRIPT_NAME"] %>/admin/sign-out">
-          <input type="hidden" name="_csrf" value="<%= csrf_token %>">
-          <button type="submit">Sign out</button>
-        </form>
-      <% else %>
-        <p class="text-xl font-semibold">Crisantemo admin</p>
-      <% end %>
-    </header>
+        <div class="admin-main">
+          <header class="admin-topbar">
+            <p class="admin-crumb"><%= page_title %></p>
+            <div class="admin-topbar-actions">
+              <a class="admin-topbar-link" href="<%= request.env["SCRIPT_NAME"] %>/">
+                <%= render "admin/shared/icon", name: "external" %><span>View site</span>
+              </a>
+              <p class="user">
+                <span class="avatar" aria-hidden="true"><%= current_user.display_name.strip[0].to_s.upcase %></span>
+                <span><span class="sr-only">Signed in as </span><%= current_user.display_name %></span>
+              </p>
+              <form method="post" action="<%= base %>/sign-out">
+                <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+                <button type="submit" class="button-ghost">
+                  <%= render "admin/shared/icon", name: "sign-out" %><span>Sign out</span>
+                </button>
+              </form>
+            </div>
+          </header>
 
-    <main id="content" tabindex="-1" class="px-6 py-8">
-      <%= render "admin/shared/notice", notice: %>
-      <%= yield %>
-    </main>
-  </body>
+          <main id="content" tabindex="-1" class="admin-content">
+            <%= render "admin/shared/notice", notice: %>
+            <%= yield %>
+          </main>
+        </div>
+      </div>
+    </body>
+  <% else %>
+    <body class="admin admin-auth">
+      <a class="skip-link" href="#content">Skip to content</a>
+      <header class="admin-auth-brand">
+        <span class="admin-brand-mark" aria-hidden="true">✿</span>
+        <span>Crisantemo admin</span>
+      </header>
+      <main id="content" tabindex="-1" class="admin-auth-card">
+        <%= render "admin/shared/notice", notice: %>
+        <%= yield %>
+      </main>
+    </body>
+  <% end %>
 </html>

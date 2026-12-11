@@ -903,6 +903,13 @@
     flex: 1 1 14rem;
   }
 
+  /* The alt text, only while the picker holds an image that stays (with
+     scripts; without them it always shows). */
+  .js .post-editor-group:has([data-image-picker]:not([data-has-image])) [data-image-alt],
+  .js .post-editor-group:has(.image-remove :checked) [data-image-alt] {
+    display: none;
+  }
+
   .admin .bare.image-caption {
     font-size: 0.9rem;
     color: var(--a-muted);

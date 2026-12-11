@@ -5,12 +5,15 @@
     Locals: form (with :image_cache and :image_filename when a file waits
     from a failed save), errors, current_image (Content::PostImage::Image
     or nil). A waiting file travels in a hidden field, so it needn't be
-    chosen again. A post with an image offers to remove it. %>
+    chosen again. A post with an image offers to remove it.
+    data-has-image marks a picker holding an image (saved, waiting or just
+    picked; image_picker.js keeps it current): the alt text field below
+    shows only then (admin.css). %>
 <% pending = !form[:image_cache].to_s.empty? %>
 <% messages = Array((errors || {})[:image]) %>
 <% formats = "#{Crisantemo::PostImageUploader::FORMAT_NAMES}, up to " \
              "#{Crisantemo::PostImageUploader::MAX_SIZE / 1024 / 1024} MB" %>
-<div class="image-picker" data-image-picker>
+<div class="image-picker" data-image-picker<%= " data-has-image".html_safe if current_image || pending %>>
   <input type="file" id="field-image" name="image" class="image-input"
          accept="<%= Crisantemo::PostImageUploader::TYPES.keys.join(",") %>"
          aria-describedby="field-image-hint<%= " field-image-error" unless messages.empty? %>"

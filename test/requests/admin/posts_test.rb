@@ -119,6 +119,19 @@ class AdminPostsTest < AdminRequestTest
     assert_match %r{\A/uploads/store/}, image_path(post_id)
   end
 
+  test "the post page's picker knows it has an image, and a translation shows the alt text only with one" do
+    create_via_form
+    id = post_id
+    admin_get "/admin/posts/#{id}"
+    assert html.at_css("[data-image-picker][data-has-image]")
+    admin_get "/admin/posts/#{id}/en"
+    assert html.at_css("input[type=text][name=image_alt]")
+
+    create_via_form(slug: "plain", "image" => nil, "image_alt" => "")
+    admin_get "/admin/posts/#{post_id}/en"
+    assert_nil html.at_css("input[type=text][name=image_alt]"), "no image, nothing to describe"
+  end
+
   test "the post page replaces the image, or keeps it when no file is chosen" do
     create_via_form
     id = post_id

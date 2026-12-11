@@ -40,13 +40,17 @@
       <%= render "admin/posts/title_field", form:, errors: %>
     </div>
     <div class="post-editor-group">
+      <%# Without an image there is nothing to describe: the alt text is
+          kept as it is, unseen. %>
       <% if current_image %>
         <figure class="image-frame has-image">
           <img src="<%= request.env["SCRIPT_NAME"] %><%= current_image.path %>" alt=""
                width="<%= current_image.width %>" height="<%= current_image.height %>">
         </figure>
+        <%= render "admin/posts/image_alt_field", form:, errors: %>
+      <% else %>
+        <input type="hidden" name="image_alt" value="<%= form[:image_alt] %>">
       <% end %>
-      <%= render "admin/posts/image_alt_field", form:, errors: %>
       <%= render "admin/posts/abstract_field", form:, errors: %>
     </div>
     <div class="post-editor-group">

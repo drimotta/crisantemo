@@ -1,7 +1,10 @@
 <%# The image's description (alt text), right below the image like a
     caption. Required when the post has an image (Content::PostEditor
-    checks). Locals: form, errors. %>
-<%= render "admin/shared/field", name: "image_alt", label: "Image description", value: form[:image_alt], errors:,
-           bare: true, input_class: "image-caption", autocomplete: "off",
-           placeholder: "Image description, required with an image",
-           hint: "Alt text in this translation's language: what the image shows, for readers who can't see it." %>
+    checks). With scripts, it shows only while the image picker before it
+    holds an image (admin.css, [data-image-alt]). Locals: form, errors. %>
+<div class="image-alt" data-image-alt>
+  <%= render "admin/shared/field", name: "image_alt", label: "Image description", value: form[:image_alt], errors:,
+             bare: true, input_class: "image-caption", autocomplete: "off",
+             placeholder: "Image description, required with an image",
+             hint: "Alt text in this translation's language: what the image shows, for readers who can't see it." %>
+</div>

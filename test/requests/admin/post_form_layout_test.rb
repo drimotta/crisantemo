@@ -70,6 +70,11 @@ class AdminPostFormLayoutTest < AdminRequestTest
     assert_equal "image_alt", picker.next_element.at_css("[name]")&.[]("name"), "the caption sits right below the image"
   end
 
+  test "the alt text shows only with an image: the picker says whether there is one" do
+    refute form.at_css("[data-image-picker]").key?("data-has-image")
+    assert form.at_css("[data-image-alt] input[name=image_alt]"), "admin.css hides it while there is no image"
+  end
+
   test "the abstract counts down the characters left" do
     assert_bare "abstract", placeholder: "Abstract"
     assert_equal "textarea", field("abstract").name

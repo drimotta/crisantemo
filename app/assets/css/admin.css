@@ -803,8 +803,25 @@
      set apart by space; fields have no border or visible caption, and
      carry the public classes (.post-title, .lead, .body, .summary, see
      app.css) for the same face and size. */
+  /* The whole content width; a size container, so the image group below
+     lays out by the form's width, whatever the sidebar takes. */
   .admin-form.post-editor {
-    max-width: 46rem;
+    max-width: none;
+    container-type: inline-size;
+  }
+
+  /* Image (with its description) and abstract: stacked on narrow forms,
+     side by side from 44rem, so the 16:10 image doesn't grow too big. */
+  .post-editor-media {
+    display: grid;
+    gap: 0.5rem 1.5rem;
+  }
+
+  @container (min-width: 44rem) {
+    .post-editor-media:has(.post-editor-media-image) {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      align-items: start;
+    }
   }
 
   .post-editor-group + .post-editor-group {

@@ -14,10 +14,16 @@
   <div class="post-editor-group">
     <%= render "admin/posts/meta_fields", form:, errors:, time_zone:, languages: %>
   </div>
-  <div class="post-editor-group">
-    <%= render "admin/posts/image_field", form:, errors:, current_image: nil %>
-    <%= render "admin/posts/image_alt_field", form:, errors: %>
-    <%= render "admin/posts/abstract_field", form:, errors: %>
+  <%# The abstract beside the image on wide forms, below it on narrow
+      ones (admin.css), so the image doesn't take the whole width. %>
+  <div class="post-editor-group post-editor-media">
+    <div class="post-editor-media-image">
+      <%= render "admin/posts/image_field", form:, errors:, current_image: nil %>
+      <%= render "admin/posts/image_alt_field", form:, errors: %>
+    </div>
+    <div class="post-editor-media-text">
+      <%= render "admin/posts/abstract_field", form:, errors: %>
+    </div>
   </div>
   <div class="post-editor-group">
     <%= render "admin/posts/lead_field", form:, errors: %>

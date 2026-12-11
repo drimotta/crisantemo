@@ -70,6 +70,12 @@ class AdminPostFormLayoutTest < AdminRequestTest
     assert_equal "image_alt", picker.next_element.at_css("[name]")&.[]("name"), "the caption sits right below the image"
   end
 
+  test "the image and its description form one column, the abstract another" do
+    media = form.at_css(".post-editor-media")
+    assert_equal %w[image image_alt], media.css(".post-editor-media-image [name]").map { _1["name"] }
+    assert_equal %w[abstract], media.css(".post-editor-media-text [name]").map { _1["name"] }
+  end
+
   test "the alt text shows only with an image: the picker says whether there is one" do
     refute form.at_css("[data-image-picker]").key?("data-has-image")
     assert form.at_css("[data-image-alt] input[name=image_alt]"), "admin.css hides it while there is no image"

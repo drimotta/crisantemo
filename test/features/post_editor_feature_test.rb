@@ -143,4 +143,29 @@ class PostEditorFeatureTest < FeatureTest
 
     assert_operator page.evaluate_script("arguments[0].offsetHeight", body), :>, before + 200
   end
+
+  # Box of an element in the page: [left, top, width, height].
+  def box(selector) = page.evaluate_script(<<~JS, find(selector, visible: :all))
+    (({left, top, width, height}) => [left, top, width, height])(arguments[0].getBoundingClientRect())
+  JS
+
+  test "spans the content area, with the abstract beside the image on wide screens" do
+    content = box(".admin-content")
+    form = box("main form")
+    padding = page.evaluate_script("parseFloat(getComputedStyle(document.querySelector('.admin-content')).paddingLeft)")
+    assert_in_delta content[2] - (2 * padding), form[2], 1, "the form fills the content area"
+
+    image = box(".image-frame")
+    abstract = box("#field-abstract")
+    assert_operator image[0] + image[2], :<, abstract[0], "the abstract sits to the right of the image"
+    assert_in_delta image[1], abstract[1], 8, "their tops line up"
+    assert_operator image[2], :<, form[2] * 0.7, "the image takes only part of the width"
+  end
+
+  test "stacks the abstract below the image on narrow screens" do
+    resize_to(700)
+    image = box(".image-frame")
+    abstract = box("#field-abstract")
+    assert_operator image[1] + image[3], :<, abstract[1]
+  end
 end

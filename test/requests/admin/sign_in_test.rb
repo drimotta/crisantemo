@@ -9,7 +9,8 @@ class SignInTest < AdminRequestTest
   def set_cookie_header = Array(last_response.headers["set-cookie"]).join("\n")
 
   test "a visitor who is not signed in is sent to the sign-in page" do
-    %w[/admin /admin/users /admin/posts /admin/posts/new /admin/versions/1].each do |path|
+    %w[/admin /admin/users /admin/posts /admin/posts/new /admin/versions/1
+       /admin/tags/suggestions].each do |path|
       admin_get path
       assert_equal 302, last_response.status, path
       assert_equal "/admin/sign-in", URI(last_response.headers["location"]).path, path

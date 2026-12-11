@@ -47,6 +47,7 @@ module Crisantemo
 
     get "/admin/tags", to: "admin.tags.index"
     get "/admin/tags/new", to: "admin.tags.new"
+    get "/admin/tags/suggestions", to: "admin.tags.suggestions"
     post "/admin/tags", to: "admin.tags.create"
     get "/admin/tags/:id/edit", to: "admin.tags.edit"
     post "/admin/tags/:id", to: "admin.tags.update"

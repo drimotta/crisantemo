@@ -53,4 +53,22 @@ class AdminTagsTest < AdminRequestTest
     assert_equal 301, last_response.status
     assert_equal "/tags/ruby/pt-br", last_response.headers["location"]
   end
+
+  test "suggests existing tag slugs as JSON for the post editor" do
+    create_post(slug: "a", tags: %w[ruby ruby-on-rails crystal])
+
+    admin_get "/admin/tags/suggestions", "q" => "rub"
+
+    assert_equal 200, last_response.status
+    assert_match %r{\Aapplication/json}, last_response.headers["content-type"]
+    assert_equal %w[ruby ruby-on-rails], JSON.parse(last_response.body)
+  end
+
+  test "suggests nothing for a blank query" do
+    create_post(slug: "a", tags: %w[ruby])
+
+    admin_get "/admin/tags/suggestions"
+
+    assert_equal [], JSON.parse(last_response.body)
+  end
 end

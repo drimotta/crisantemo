@@ -524,9 +524,9 @@
     font-weight: 600;
   }
 
-  .admin input:not([type="checkbox"]):not([type="hidden"]),
-  .admin select,
-  .admin textarea {
+  .admin input:not([type="checkbox"]):not([type="hidden"]):not(.bare),
+  .admin select:not(.bare),
+  .admin textarea:not(.bare) {
     border: 1px solid var(--a-input);
     border-radius: 0.45rem;
     padding: 0.5rem 0.65rem;
@@ -539,9 +539,9 @@
     max-width: 6rem;
   }
 
-  .admin input:focus,
-  .admin select:focus,
-  .admin textarea:focus {
+  .admin input:not(.bare):focus,
+  .admin select:not(.bare):focus,
+  .admin textarea:not(.bare):focus {
     outline: 3px solid color-mix(in srgb, var(--a-primary) 35%, transparent);
     outline-offset: 0;
     border-color: var(--a-primary);
@@ -551,7 +551,7 @@
     border-color: var(--a-danger) !important;
   }
 
-  .admin textarea {
+  .admin textarea:not(.bare) {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 0.92rem;
     line-height: 1.5;
@@ -794,6 +794,332 @@
     .admin .link-row-target {
       flex-wrap: wrap;
     }
+  }
+
+  /* --- post editor --------------------------------------------------------- */
+
+  /* The post form (admin/posts/new, the post's page, a translation): its
+     fields read like the published post. Groups follow the post's order,
+     separated by rules; fields have no border or visible caption, and
+     carry the public classes (.post-title, .lead, .body, .summary, see
+     app.css) for the same face and size. */
+  .admin-form.post-editor {
+    max-width: 46rem;
+  }
+
+  .post-editor > hr {
+    border: 0;
+    border-top: 1px solid var(--a-border);
+    margin-block: 1rem;
+  }
+
+  .admin .post-editor .field-bare {
+    gap: 0.15rem;
+    margin-block: 0 0.5rem;
+  }
+
+  /* Zero specificity, so the public classes on the field set its font. */
+  :where(.admin .bare) {
+    font: inherit;
+    color: inherit;
+  }
+
+  .admin .bare {
+    width: 100%;
+    margin: 0;
+    padding: 0.2rem 0.35rem;
+    border: 0;
+    border-radius: 0.35rem;
+    background: transparent;
+    resize: none;
+  }
+
+  .admin .bare::placeholder {
+    color: var(--a-muted);
+  }
+
+  .admin .bare:hover {
+    background: var(--a-hover);
+  }
+
+  /* No border to colour, so focus shows as a tint and an underline. */
+  .admin .bare:focus {
+    outline: none;
+    background: var(--a-hover);
+    box-shadow: inset 0 -2px 0 var(--a-primary);
+  }
+
+  .admin .bare[aria-invalid="true"] {
+    box-shadow: inset 0 -2px 0 var(--a-danger);
+  }
+
+  /* The date and language: plain pickers, tinted to look clickable. */
+  .admin input.bare[type="datetime-local"],
+  .admin select.bare {
+    width: auto;
+    padding: 0.35rem 0.6rem;
+    background: var(--a-hover);
+    font-size: 0.92rem;
+  }
+
+  .admin .bare.code {
+    font-size: 0.95rem;
+  }
+
+  .post-editor-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: 0 1rem;
+  }
+
+  .post-editor-row > .field:first-child {
+    flex: 1 1 14rem;
+  }
+
+  .admin .bare.image-caption {
+    font-size: 0.9rem;
+    color: var(--a-muted);
+  }
+
+  /* Characters left in the abstract; admin/text_fields.js updates it. */
+  .admin .char-counter {
+    margin: -0.35rem 0 0.5rem;
+    text-align: end;
+    font-size: 0.8rem;
+    color: var(--a-muted);
+  }
+
+  .admin .char-counter.is-low {
+    color: var(--a-warning-text);
+    font-weight: 600;
+  }
+
+  /* Tags (admin/tag_picker.js): badges with a remove button, then the
+     input, with suggestions in a list below. */
+  .tag-picker {
+    position: relative;
+  }
+
+  .tag-picker-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .tag-picker-box > .bare {
+    flex: 1 1 8rem;
+    width: auto;
+    min-width: 8rem;
+  }
+
+  .tag-chips {
+    display: contents;
+    list-style: none;
+  }
+
+  .tag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.1rem;
+    padding: 0.1rem 0.15rem 0.1rem 0.6rem;
+    border-radius: 999px;
+    background: var(--a-info-bg);
+    color: var(--a-info-text);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .tag-chip.is-new {
+    background: var(--a-neutral-bg);
+    color: var(--a-neutral-text);
+  }
+
+  .admin .tag-chip button {
+    display: inline-grid;
+    place-items: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font-size: 1rem;
+    line-height: 1;
+  }
+
+  .admin .tag-chip button:hover {
+    background: color-mix(in srgb, currentColor 15%, transparent);
+    border: 0;
+  }
+
+  .tag-suggestions {
+    position: absolute;
+    z-index: 20;
+    inset-inline-start: 0;
+    top: 100%;
+    min-width: 14rem;
+    max-height: 15rem;
+    overflow-y: auto;
+    margin: 0.25rem 0 0;
+    padding: 0.25rem;
+    list-style: none;
+    background: var(--a-surface);
+    border: 1px solid var(--a-border);
+    border-radius: 0.5rem;
+    box-shadow: 0 8px 24px rgb(16 24 40 / 0.12);
+  }
+
+  .tag-suggestions [role="option"] {
+    padding: 0.3rem 0.6rem;
+    border-radius: 0.35rem;
+    cursor: pointer;
+  }
+
+  .tag-suggestions [role="option"]:hover,
+  .tag-suggestions [role="option"][aria-selected="true"] {
+    background: var(--a-hover);
+  }
+
+  .tag-suggestions .tag-suggestion-new {
+    color: var(--a-muted);
+  }
+
+  /* Image: a 16:10 frame, the image cropped to fill it. The frame is the
+     label of the file input, which is visually hidden but focusable. */
+  .image-picker {
+    position: relative;
+    margin-bottom: 0.5rem;
+  }
+
+  .image-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+  }
+
+  .admin .image-frame {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 10;
+    width: 100%;
+    margin: 0 0 0.35rem;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    background: var(--a-hover);
+    color: var(--a-muted);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .admin figure.image-frame {
+    cursor: default;
+  }
+
+  .image-frame img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .image-frame-prompt {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    padding: 1rem;
+    text-align: center;
+  }
+
+  .image-frame-prompt .icon {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  /* Over an image, the prompt shrinks to a pill in the corner. */
+  .image-frame.has-image .image-frame-prompt {
+    position: absolute;
+    inset: auto 0.75rem 0.75rem auto;
+    display: flex;
+    align-items: center;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.65);
+    color: #ffffff;
+    font-size: 0.85rem;
+  }
+
+  .image-frame.has-image .image-frame-prompt .icon {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  .image-frame.has-image .image-frame-prompt .hint {
+    display: none;
+  }
+
+  .image-picker:has(.image-input:focus-visible) .image-frame,
+  .image-frame:hover {
+    outline: 3px solid var(--a-primary);
+    outline-offset: 2px;
+  }
+
+  .image-frame.is-dragover {
+    outline: 3px dashed var(--a-primary);
+    outline-offset: 2px;
+  }
+
+  .admin .image-remove {
+    margin: 0;
+    font-size: 0.9rem;
+  }
+
+  .admin .image-remove label {
+    font-weight: 500;
+  }
+
+  /* Body: Edit / Preview tabs (admin/body_editor.js). */
+  .body-tabs {
+    display: flex;
+    gap: 0.25rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 1px solid var(--a-border);
+  }
+
+  .admin .body-tabs [role="tab"] {
+    margin-bottom: -1px;
+    padding: 0.35rem 0.85rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0.35rem 0.35rem 0 0;
+    background: transparent;
+    color: var(--a-muted);
+  }
+
+  .admin .body-tabs [role="tab"]:hover {
+    background: var(--a-hover);
+    color: var(--a-text);
+  }
+
+  .admin .body-tabs [role="tab"][aria-selected="true"] {
+    border-bottom-color: var(--a-primary);
+    color: var(--a-text);
+  }
+
+  .admin .bare.body {
+    min-height: 16rem;
+  }
+
+  .body-editor [data-body-preview] {
+    min-height: 16rem;
+    padding: 0.2rem 0.35rem;
   }
 
   .hint {

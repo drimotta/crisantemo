@@ -73,6 +73,22 @@ class PostEditorTest < DBTest
       .select_map([:language_code, :name])
   end
 
+  test "a new post can start in any enabled language, and readers of others get it as a fallback" do
+    id = create(language: "pt-br", title: "Olá").value!
+    @editor.publish(id, language: "pt-br")
+
+    assert_equal ["pt-br"], Hanami.app["repos.admin_post_repo"].find(id).translations.keys
+    assert_equal ["Olá", "pt-br", true], find("hello", language: "en").then { [_1.title, _1.language, _1.fallback?] }
+  end
+
+  test "a new post can't start in an unknown or disabled language" do
+    create_language("de", name: "Deutsch", enabled: false, position: 2)
+
+    %w[xx de].each do |code|
+      assert_equal ["is not an enabled language"], create(language: code).failure[:language], code
+    end
+  end
+
   test "rejects invalid input" do
     result = create(slug: "Bad Slug", title: "", body: "![](http://x.example/a.jpg)")
 

@@ -28,15 +28,21 @@ module Crisantemo
       MAX_TITLE = 200
       TAG_FORMAT = SlugPolicy::FORMAT
 
-      # Creates a post with a draft in the default language.
+      # Creates a post with its first draft, in the default language or in
+      # another enabled one (readers of other languages then get it as a
+      # fallback, see Content::LanguageFallback).
       #
       # @param tags [String] comma-separated tag slugs
+      # @param language [String, nil] the first translation's language code;
+      #   nil or blank means the default language
       # @param image [PostImageUploader::Attacher] holding the chosen file
       #   (see PostImage#attacher); validated here, stored on success
       # @return [Success(Integer)] the post id
-      def create(slug:, published_at:, tags:, user_id:, title:, abstract:, lead:, body:, image:, image_alt:)
+      def create(slug:, published_at:, tags:, user_id:, title:, abstract:, lead:, body:, image:, image_alt:,
+                 language: nil)
+        language = language.to_s.strip.empty? ? language_repo.default_code : language.to_s
         errors = meta_errors(slug:, published_at:, tags:).merge(image_errors(image))
-          .merge(content_errors(title:, body:, image_alt:))
+          .merge(content_errors(title:, body:, image_alt:)).merge(language_errors(language))
         return Failure(errors) unless errors.empty?
 
         image.finalize
@@ -44,7 +50,7 @@ module Crisantemo
           now = clock.call
           id = db[:posts].insert(published_at:, image_data: image.column_data, created_at: now, updated_at: now)
           db[:slugs].insert(slug:, post_id: id, current: true)
-          translation_id = db[:post_translations].insert(post_id: id, language_code: language_repo.default_code)
+          translation_id = db[:post_translations].insert(post_id: id, language_code: language)
           insert_version(translation_id, user_id:, title:, abstract:, lead:, body:, image_alt:)
           replace_tags(id, tags)
           Success(id)
@@ -78,9 +84,9 @@ module Crisantemo
       # @return [Success(Integer)] the version id
       def save_translation(id, language:, title:, abstract:, lead:, body:, user_id:, image_alt:)
         return Failure(post: ["not found"]) unless db[:posts].where(id:).count.positive?
-        unless language_repo.all.any? { _1.code == language && _1.enabled }
-          return Failure(language: ["is not an enabled language"])
-        end
+
+        errors = language_errors(language)
+        return Failure(errors) unless errors.empty?
 
         errors = content_errors(title:, body:, image_alt:)
         return Failure(errors) unless errors.empty?
@@ -156,6 +162,10 @@ module Crisantemo
         bad_tags = parse_tags(tags).reject { TAG_FORMAT.match?(_1) }
         errors[:tags] = ["must be lowercase words joined by hyphens: #{bad_tags.join(", ")}"] unless bad_tags.empty?
         errors
+      end
+
+      def language_errors(code)
+        language_repo.all.any? { _1.code == code && _1.enabled } ? {} : {language: ["is not an enabled language"]}
       end
 
       # Shrine's own errors (type, size) come first: an invalid file is

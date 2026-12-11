@@ -12,13 +12,36 @@ module Crisantemo
       current_user
     end
 
-    # Token every admin form must send back as `_csrf`.
-    expose :csrf_token, layout: true do |csrf_token: nil|
-      csrf_token
-    end
-
     expose :page_title, layout: true do
       "Admin"
+    end
+
+    # Messages shown after a redirect, chosen by a code in the query string
+    # (?notice=saved or ?error=last_user). Unknown codes show nothing.
+    NOTICES = {
+      "saved" => "Saved.",
+      "created" => "Created.",
+      "deleted" => "Deleted.",
+      "restored" => "Restored.",
+      "published" => "Published.",
+      "unpublished" => "Unpublished.",
+      "merged" => "Tags merged.",
+      "last_user" => "You can't delete the last user.",
+      "not_found" => "That item no longer exists."
+    }.freeze
+
+    expose :notice, layout: true do |context:|
+      params = context.request.params
+      if (code = params[:error]) && NOTICES.key?(code)
+        {kind: :error, text: NOTICES[code]}
+      elsif (code = params[:notice]) && NOTICES.key?(code)
+        {kind: :status, text: NOTICES[code]}
+      end
+    end
+
+    # Field errors of a submitted form, or nil.
+    expose :errors, decorate: false do |errors: nil|
+      errors
     end
   end
 end

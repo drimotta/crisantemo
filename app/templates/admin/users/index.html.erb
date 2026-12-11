@@ -1,0 +1,25 @@
+<h1>Users</h1>
+
+<p><a href="<%= request.env["SCRIPT_NAME"] %>/admin/users/new">New user</a></p>
+
+<table>
+  <caption class="sr-only">Admin users</caption>
+  <thead>
+    <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Actions</th></tr>
+  </thead>
+  <tbody>
+    <% users.each do |user| %>
+      <tr>
+        <td><%= user.display_name %></td>
+        <td><%= user.email %></td>
+        <td class="actions">
+          <a href="<%= request.env["SCRIPT_NAME"] %>/admin/users/<%= user.id %>/edit">Edit<span class="sr-only"> <%= user.display_name %></span></a>
+          <form method="post" action="<%= request.env["SCRIPT_NAME"] %>/admin/users/<%= user.id %>/delete" class="inline">
+            <input type="hidden" name="_csrf" value="<%= csrf_token %>">
+            <button type="submit">Delete<span class="sr-only"> <%= user.display_name %></span></button>
+          </form>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

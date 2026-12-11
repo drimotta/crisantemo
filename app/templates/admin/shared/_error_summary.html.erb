@@ -1,0 +1,11 @@
+<%# Announces that a form has errors. Local: errors (Hash or nil). %>
+<% if errors && !errors.empty? %>
+  <div role="alert" class="notice">
+    <p>Please correct the highlighted fields:</p>
+    <ul>
+      <% errors.each do |field, messages| %>
+        <li><%= field.to_s.tr("_", " ") %> <%= Array(messages).join(", ") %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

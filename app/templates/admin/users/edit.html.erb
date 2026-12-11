@@ -1,0 +1,5 @@
+<h1>Edit user</h1>
+
+<form method="post" action="<%= request.env["SCRIPT_NAME"] %>/admin/users/<%= user[:id] %>" class="admin-form" novalidate>
+  <%= render "admin/users/form", user:, errors:, password_hint: "Leave blank to keep the current password. At least 12 characters." %>
+</form>

@@ -1,0 +1,33 @@
+<%# A labelled form field with its validation messages.
+    Locals: name, label, value (nil to leave empty), errors (Hash of
+    field => messages), and optionally type ("text"), hint, autocomplete,
+    required (false), textarea (false), rows (8). Messages are linked with
+    aria-describedby and mark the field aria-invalid. %>
+<% field_type = defined?(type) && type ? type : "text" %>
+<% messages = Array((errors || {})[name.to_sym] || (errors || {})[name.to_s]) %>
+<% field_id = "field-#{name.to_s.gsub(/[^a-z0-9]+/i, "-")}" %>
+<% described = [] %>
+<% described << "#{field_id}-hint" if defined?(hint) && hint %>
+<% described << "#{field_id}-error" unless messages.empty? %>
+<p class="field">
+  <label for="<%= field_id %>"><%= label %></label>
+  <% if defined?(hint) && hint %>
+    <span class="hint" id="<%= field_id %>-hint"><%= hint %></span>
+  <% end %>
+  <% if defined?(textarea) && textarea %>
+    <textarea id="<%= field_id %>" name="<%= name %>" rows="<%= defined?(rows) && rows ? rows : 8 %>"
+      <%= 'required'.html_safe if defined?(required) && required %>
+      <%= %(aria-invalid="true").html_safe unless messages.empty? %>
+      <%= %(aria-describedby="#{described.join(" ")}").html_safe unless described.empty? %>><%= value %></textarea>
+  <% else %>
+    <input id="<%= field_id %>" name="<%= name %>" type="<%= field_type %>"
+      <% unless value.nil? %>value="<%= value %>"<% end %>
+      <% if defined?(autocomplete) && autocomplete %>autocomplete="<%= autocomplete %>"<% end %>
+      <%= 'required'.html_safe if defined?(required) && required %>
+      <%= %(aria-invalid="true").html_safe unless messages.empty? %>
+      <%= %(aria-describedby="#{described.join(" ")}").html_safe unless described.empty? %>>
+  <% end %>
+  <% unless messages.empty? %>
+    <span class="error" id="<%= field_id %>-error"><%= label %> <%= messages.join(", ") %>.</span>
+  <% end %>
+</p>

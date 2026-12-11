@@ -19,6 +19,9 @@ module Crisantemo
 
     SAFE_METHODS = %w[GET HEAD].freeze
 
+    # Rack env key holding the CSRF token for the current request's forms.
+    CSRF_ENV_KEY = "crisantemo.csrf_token"
+
     before :authenticate!
     before :verify_csrf!
 
@@ -37,6 +40,9 @@ module Crisantemo
       response[:current_session] = session
       response[:current_user] = session.user
       response[:csrf_token] = session.csrf_token
+      # Read by Views::Context#csrf_token, so every template and partial
+      # gets the session's token.
+      request.env[CSRF_ENV_KEY] = session.csrf_token
     end
 
     def verify_csrf!(request, response)

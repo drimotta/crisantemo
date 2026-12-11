@@ -15,6 +15,15 @@ module Crisantemo
     post "/admin/sign-in", to: "admin.sessions.create"
     post "/admin/sign-out", to: "admin.sessions.destroy"
 
+    # Forms post to plain URLs (no method override), so admin works
+    # without scripts.
+    get "/admin/users", to: "admin.users.index"
+    get "/admin/users/new", to: "admin.users.new"
+    post "/admin/users", to: "admin.users.create"
+    get "/admin/users/:id/edit", to: "admin.users.edit"
+    post "/admin/users/:id", to: "admin.users.update"
+    post "/admin/users/:id/delete", to: "admin.users.delete"
+
     # --- public ---
     get "/archive/:year/:month", to: "archives.month"
     get "/tags/:slug", to: "tags.show"

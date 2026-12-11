@@ -22,6 +22,7 @@ module Crisantemo
                                              httponly: true, secure: !Hanami.env?(:development),
                                              same_site: :strict, max_age: 3600)
             response[:csrf_token] = token
+            request.env[AdminAction::CSRF_ENV_KEY] = token
           end
 
           def handle(request, response)

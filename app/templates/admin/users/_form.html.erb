@@ -1,0 +1,8 @@
+<%# Fields shared by the new and edit user forms. Locals: user, errors,
+    password_hint. %>
+<%= render "admin/shared/error_summary", errors: %>
+<input type="hidden" name="_csrf" value="<%= csrf_token %>">
+<%= render "admin/shared/field", name: "display_name", label: "Display name", value: user[:display_name], errors:, required: true %>
+<%= render "admin/shared/field", name: "email", label: "Email", type: "email", value: user[:email], errors:, required: true, autocomplete: "off" %>
+<%= render "admin/shared/field", name: "password", label: "Password", type: "password", value: nil, errors:, hint: password_hint, autocomplete: "new-password" %>
+<p><button type="submit">Save</button></p>

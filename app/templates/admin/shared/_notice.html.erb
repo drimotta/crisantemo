@@ -1,0 +1,6 @@
+<%# Shows the message for a redirect's ?notice= or ?error= code. Local: notice
+    ({kind:, text:} or nil). Only known codes map to text, so the query
+    string can't inject messages. %>
+<% if notice %>
+  <p class="notice" role="<%= notice[:kind] == :error ? "alert" : "status" %>"><%= notice[:text] %></p>
+<% end %>

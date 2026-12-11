@@ -24,6 +24,13 @@ module Crisantemo
       # @return [Repos::SettingsRepo::Site]
       def site = layout.site
 
+      # The CSRF token for admin forms, set by AdminAction (or the sign-in
+      # form). Replaces Hanami's helper, which relies on Hanami sessions;
+      # this app keeps its own server-side sessions.
+      #
+      # @return [String, nil]
+      def csrf_token = request.env[AdminAction::CSRF_ENV_KEY]
+
       # @param path [String] a route path, for example "/hello"
       # @param language [String] defaults to the current language
       # @return [String] the public path under the mount path, in that language

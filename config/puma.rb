@@ -3,7 +3,13 @@
 #
 # Environment and port
 #
-port ENV.fetch("HANAMI_PORT", 2300)
+# HANAMI_HOST limits the listening address, e.g. 127.0.0.1 behind nginx;
+# without it Puma listens on every interface.
+if ENV["HANAMI_HOST"]
+  bind "tcp://#{ENV["HANAMI_HOST"]}:#{ENV.fetch("HANAMI_PORT", 2300)}"
+else
+  port ENV.fetch("HANAMI_PORT", 2300)
+end
 environment ENV.fetch("HANAMI_ENV", "development")
 
 #

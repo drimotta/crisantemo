@@ -1,8 +1,20 @@
 # Interface strings for the public site. Content (posts, pages, tags) is
 # translated in the admin panel, not here.
 en:
-  site:
-    title: "Crisantemo"
+  layout:
+    skip_to_content: "Skip to content"
+    theme: "Theme"
+    toggle_theme: "Switch between light and dark mode"
+    toggle_sidebar: "Show or hide the sidebar"
+    sidebar: "Sidebar"
+    footer_links: "Footer links"
+  sidebar:
+    languages: "Languages"
+    links: "Links"
+    months: "Archive"
+    tags: "Tags"
+    search: "Search posts"
+    search_button: "Search"
   posts:
     edited_on: "Edited on %{date}"
     tags: "Tags"

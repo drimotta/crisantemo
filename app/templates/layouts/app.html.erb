@@ -3,15 +3,53 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><%= page_title ? "#{page_title} · #{t("site.title")}" : t("site.title") %></title>
+    <title><%= page_title ? "#{page_title} · #{site.title(language)}" : site.title(language) %></title>
+    <% unless site.description(language).empty? %>
+      <meta name="description" content="<%= site.description(language) %>">
+    <% end %>
     <link rel="canonical" href="<%= localized_url(canonical_path, language: canonical_language) %><%= canonical_query %>">
-    <%= favicon_tag %>
+    <% if site.favicon_url %>
+      <link rel="icon" href="<%= site.favicon_url %>">
+    <% else %>
+      <%= favicon_tag %>
+    <% end %>
+    <%# Applies the saved theme before first paint; external so the CSP needs no unsafe-inline. %>
+    <%= javascript_tag "theme/app" %>
     <%= stylesheet_tag "app" %>
   </head>
-  <body>
-    <main id="content">
-      <%= yield %>
-    </main>
+  <body class="bg-paper text-ink dark:bg-ink dark:text-paper">
+    <a class="skip-link" href="#content"><%= t("layout.skip_to_content") %></a>
+
+    <div class="mx-auto max-w-[1920px] min-[960px]:grid min-[960px]:grid-cols-[minmax(0,1fr)_320px]">
+      <header class="px-6 pt-8 min-[960px]:col-span-2">
+        <a class="site-title text-2xl font-semibold" href="<%= localized_path("/") %>"><%= site.title(language) %></a>
+        <button type="button" data-theme-toggle hidden
+                aria-label="<%= t("layout.toggle_theme") %>"><%= t("layout.theme") %></button>
+      </header>
+
+      <main id="content" tabindex="-1" class="px-6 py-8">
+        <%= yield %>
+      </main>
+
+      <%= render "layouts/sidebar" %>
+
+      <footer class="px-6 py-8 min-[960px]:col-span-2">
+        <p>
+          © <%= Time.now.utc.year %> <%= site.copyright_holder %>
+          <% unless site.license.empty? %> · <%= site.license %><% end %>
+        </p>
+        <% unless layout.footer_links.empty? %>
+          <nav aria-label="<%= t("layout.footer_links") %>">
+            <ul>
+              <% layout.footer_links.each do |link| %>
+                <li><a href="<%= link.url || localized_path("/#{link.page_slug}") %>"><%= link.label %></a></li>
+              <% end %>
+            </ul>
+          </nav>
+        <% end %>
+      </footer>
+    </div>
+
     <%= javascript_tag "app" %>
   </body>
 </html>

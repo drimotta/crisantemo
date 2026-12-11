@@ -1,0 +1,62 @@
+<%# The sidebar. Below 960px, app.js collapses it into a strip on the right
+    edge; without scripts it simply follows the main content. %>
+<button type="button" class="sidebar-toggle" aria-controls="sidebar" aria-expanded="false" hidden
+        aria-label="<%= t("layout.toggle_sidebar") %>">
+  <span aria-hidden="true">←</span>
+</button>
+
+<aside id="sidebar" class="px-6 py-8" aria-label="<%= t("layout.sidebar") %>">
+  <% layout.sidebar.each do |key, content| %>
+    <% if key == "languages" %>
+      <nav data-component="languages" aria-label="<%= t("sidebar.languages") %>">
+        <h2><%= t("sidebar.languages") %></h2>
+        <ul>
+          <% content.each do |lang| %>
+            <li>
+              <a href="<%= localized_path(current_route_path, language: lang.code) %>"
+                 hreflang="<%= lang.code %>" lang="<%= lang.code %>"
+                 <%= 'aria-current="page"'.html_safe if lang.code == language %>><%= lang.name %></a>
+            </li>
+          <% end %>
+        </ul>
+      </nav>
+    <% elsif key == "links" %>
+      <nav data-component="links" aria-label="<%= t("sidebar.links") %>">
+        <ul>
+          <% content.each do |link| %>
+            <li><a href="<%= link.url || localized_path("/#{link.page_slug}") %>"><%= link.label %></a></li>
+          <% end %>
+        </ul>
+      </nav>
+    <% elsif key == "months" %>
+      <nav data-component="months" aria-label="<%= t("sidebar.months") %>">
+        <h2><%= t("sidebar.months") %></h2>
+        <ul>
+          <% content.each do |month| %>
+            <li>
+              <a href="<%= localized_path(format("/archive/%04d/%02d", month.month.year, month.month.month)) %>"><%= i18n.localize(month.month, format: :month) %></a>
+              <span class="count">(<%= month.count %>)</span>
+            </li>
+          <% end %>
+        </ul>
+      </nav>
+    <% elsif key == "tags" %>
+      <nav data-component="tags" aria-label="<%= t("sidebar.tags") %>">
+        <h2><%= t("sidebar.tags") %></h2>
+        <ul>
+          <% content.each do |tag| %>
+            <li><a href="<%= localized_path("/tags/#{tag.slug}") %>"><%= tag.name %></a></li>
+          <% end %>
+        </ul>
+      </nav>
+    <% elsif key == "search" %>
+      <section data-component="search" role="search">
+        <form method="get" action="<%= localized_path("/search") %>">
+          <label for="sidebar-search"><%= t("sidebar.search") %></label>
+          <input id="sidebar-search" type="search" name="q" maxlength="200">
+          <button type="submit"><%= t("sidebar.search_button") %></button>
+        </form>
+      </section>
+    <% end %>
+  <% end %>
+</aside>

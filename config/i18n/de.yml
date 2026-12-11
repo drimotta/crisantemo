@@ -1,6 +1,18 @@
 de:
-  site:
-    title: "Crisantemo"
+  layout:
+    skip_to_content: "Zum Inhalt springen"
+    theme: "Farbschema"
+    toggle_theme: "Zwischen hellem und dunklem Modus wechseln"
+    toggle_sidebar: "Seitenleiste ein- oder ausblenden"
+    sidebar: "Seitenleiste"
+    footer_links: "Links in der Fußzeile"
+  sidebar:
+    languages: "Sprachen"
+    links: "Links"
+    months: "Archiv"
+    tags: "Schlagwörter"
+    search: "Beiträge durchsuchen"
+    search_button: "Suchen"
   posts:
     edited_on: "Bearbeitet am %{date}"
     tags: "Schlagwörter"

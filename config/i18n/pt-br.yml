@@ -1,6 +1,18 @@
 pt-br:
-  site:
-    title: "Crisantemo"
+  layout:
+    skip_to_content: "Pular para o conteúdo"
+    theme: "Tema"
+    toggle_theme: "Alternar entre modo claro e escuro"
+    toggle_sidebar: "Mostrar ou ocultar a barra lateral"
+    sidebar: "Barra lateral"
+    footer_links: "Links do rodapé"
+  sidebar:
+    languages: "Idiomas"
+    links: "Links"
+    months: "Arquivo"
+    tags: "Tags"
+    search: "Buscar posts"
+    search_button: "Buscar"
   posts:
     edited_on: "Editado em %{date}"
     tags: "Tags"

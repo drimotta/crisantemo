@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "nokogiri"
 require_relative "db/cleaning"
 require_relative "content_factory"
 

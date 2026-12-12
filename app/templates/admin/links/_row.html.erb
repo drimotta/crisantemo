@@ -9,7 +9,10 @@
     Both destinations are always rendered and submitted; admin.css hides
     the one the type does not use (no script needed), and the Update
     action saves by the type. A page link uses the page's title, so its
-    label fields are hidden too. %>
+    label fields are hidden too.
+
+    Fields are bare, as in the site settings: captions stay for assistive
+    tech only, and placeholders (or the options) say what each holds. %>
 <% field_id = "link-#{index}" %>
 <legend class="sr-only"><%= saved ? "Link " : "New link " %><span <%= "data-reorder-number" if saved %>><%= number %></span></legend>
 <div class="link-row-meta">
@@ -19,21 +22,21 @@
       <%= render "admin/shared/move_buttons", name: %>
     </span>
   <% end %>
-  <p class="field link-kind">
-    <label for="<%= field_id %>-kind">Type</label>
-    <select id="<%= field_id %>-kind" name="links[<%= index %>][kind]">
+  <p class="field field-bare link-kind">
+    <label for="<%= field_id %>-kind" class="sr-only">Type</label>
+    <select id="<%= field_id %>-kind" name="links[<%= index %>][kind]" class="bare">
       <option value="page" <%= "selected" if row[:kind] == "page" %>>Page</option>
       <option value="url" <%= "selected" if row[:kind] == "url" %>>External URL</option>
     </select>
   </p>
   <%# New links are not reordered by the script; without a position they go last. %>
   <%= render "admin/shared/position_field", id: "#{field_id}-position", name: "links[#{index}][position]",
-             value: saved ? number : "", label: "Position", caption: true, reorder: saved %>
+             value: saved ? number : "", label: "Position", reorder: saved, bare: true, placeholder: "Order" %>
 </div>
 <div class="link-row-target">
-  <p class="field link-destination" data-kind-field="page">
-    <label for="<%= field_id %>-page">Page</label>
-    <select id="<%= field_id %>-page" name="links[<%= index %>][page_id]">
+  <p class="field field-bare link-destination" data-kind-field="page">
+    <label for="<%= field_id %>-page" class="sr-only">Page</label>
+    <select id="<%= field_id %>-page" name="links[<%= index %>][page_id]" class="bare">
       <option value="">— choose a page —</option>
       <% pages.each do |item| %>
         <option value="<%= item.id %>" <%= "selected" if row[:page_id] == item.id %>><%= item.title %></option>
@@ -41,12 +44,13 @@
     </select>
   </p>
   <div class="link-destination" data-kind-field="url">
-    <%= render "admin/shared/field", name: "links[#{index}][url]", label: "URL", type: "url", value: row[:url], errors: {} %>
+    <%= render "admin/shared/field", name: "links[#{index}][url]", label: "URL", type: "url", value: row[:url], errors: {},
+               bare: true, placeholder: "URL, https://…" %>
   </div>
   <div class="link-labels" data-kind-field="url">
     <% languages.each do |lang| %>
       <%= render "admin/shared/field", name: "links[#{index}][labels][#{lang.code}]", label: "Label (#{lang.name})",
-                 value: row[:labels][lang.code].to_s, errors: {} %>
+                 value: row[:labels][lang.code].to_s, errors: {}, bare: true, placeholder: "Label (#{lang.name})" %>
     <% end %>
   </div>
   <% if saved %>

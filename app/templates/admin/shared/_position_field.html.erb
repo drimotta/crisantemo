@@ -3,12 +3,15 @@
     admin/reorder.js hides the field, still submitted, and keeps it 1..n.
     Locals: id, name, value, label; optionally caption (true to show the
     label as a field caption instead of only to assistive tech, default
-    false) and reorder (false for items the script does not move, default
-    true). %>
+    false), reorder (false for items the script does not move, default
+    true), bare (true for a borderless input, see admin.css, default
+    false) and placeholder (none). %>
 <%# Not `caption = defined?(caption) ...`: the assignment would shadow the local. %>
 <% visible = defined?(caption) && caption %>
 <% movable = !defined?(reorder) || reorder %>
+<% is_bare = defined?(bare) && bare %>
 <span class="position-field<%= " field" if visible %>" <%= "data-position-field" if movable %>>
   <label <%= 'class="sr-only"'.html_safe unless visible %> for="<%= id %>"><%= label %></label>
-  <input id="<%= id %>" type="number" min="1" name="<%= name %>" value="<%= value %>">
+  <input id="<%= id %>" type="number" min="1" name="<%= name %>" value="<%= value %>"<%= ' class="bare"'.html_safe if is_bare %>
+    <% if defined?(placeholder) && placeholder %>placeholder="<%= placeholder %>"<% end %>>
 </span>

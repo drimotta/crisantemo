@@ -37,7 +37,8 @@ class LinksOrderFeatureTest < FeatureTest
     controls = [row.find("[data-drag-handle]"), row.find("select[name$='[kind]']"), row.find("input[type=url]"),
                 row.find("input[name$='[labels][en]']"), row.find("label.remove-link")]
 
-    assert_in_delta 0.5, meta[2] / target[2], 0.06, "one third and two thirds of the row"
+    # fdiv: whole-pixel widths are Integers, and / would round down to 0.
+    assert_in_delta 0.5, meta[2].fdiv(target[2]), 0.06, "one third and two thirds of the row"
     assert_operator meta[0] + meta[2], :<=, target[0], "side by side"
     centres = controls.map { box(_1).then { |_, top, _, height| top + (height / 2) } }
     assert_operator centres.max - centres.min, :<, 24, "the controls share one line"

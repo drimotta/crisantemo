@@ -18,29 +18,28 @@
     <% if errors && errors[:title] %><p class="error">Title <%= errors[:title].join(", ") %>.</p><% end %>
   </fieldset>
 
-  <% zone_messages = Array((errors || {})[:time_zone]) %>
-  <p class="field field-bare">
-    <label for="field-time_zone" class="sr-only">Time zone</label>
-    <span class="sr-only" id="field-time_zone-hint">Dates are shown, and scheduled posts go live, in this zone.</span>
-    <select id="field-time_zone" name="time_zone" class="bare"
-            aria-describedby="field-time_zone-hint<%= " field-time_zone-error" unless zone_messages.empty? %>"
-            <%= %(aria-invalid="true").html_safe unless zone_messages.empty? %>>
-      <% unless time_zones.include?(form[:time_zone]) %>
-        <option value="<%= form[:time_zone] %>" selected><%= form[:time_zone] %></option>
-      <% end %>
-      <% time_zones.each do |zone| %>
-        <option value="<%= zone %>" <%= "selected" if zone == form[:time_zone] %>><%= zone %></option>
-      <% end %>
-    </select>
-    <% unless zone_messages.empty? %>
-      <span class="error" id="field-time_zone-error">Time zone <%= zone_messages.join(", ") %>.</span>
-    <% end %>
-  </p>
-
-  <%# Bare fields like the post editor's: the placeholder carries what the
-      visually hidden caption and hint say. %>
-  <%# The favicon and the credits, short values, on one line (admin.css, .settings-row). %>
+  <%# The time zone, the favicon and the credits, short values, on one
+      line (admin.css, .settings-row). Bare fields like the post editor's:
+      the placeholder carries what the visually hidden caption and hint say. %>
   <div class="settings-row">
+    <% zone_messages = Array((errors || {})[:time_zone]) %>
+    <p class="field field-bare">
+      <label for="field-time_zone" class="sr-only">Time zone</label>
+      <span class="sr-only" id="field-time_zone-hint">Dates are shown, and scheduled posts go live, in this zone.</span>
+      <select id="field-time_zone" name="time_zone" class="bare"
+              aria-describedby="field-time_zone-hint<%= " field-time_zone-error" unless zone_messages.empty? %>"
+              <%= %(aria-invalid="true").html_safe unless zone_messages.empty? %>>
+        <% unless time_zones.include?(form[:time_zone]) %>
+          <option value="<%= form[:time_zone] %>" selected><%= form[:time_zone] %></option>
+        <% end %>
+        <% time_zones.each do |zone| %>
+          <option value="<%= zone %>" <%= "selected" if zone == form[:time_zone] %>><%= zone %></option>
+        <% end %>
+      </select>
+      <% unless zone_messages.empty? %>
+        <span class="error" id="field-time_zone-error">Time zone <%= zone_messages.join(", ") %>.</span>
+      <% end %>
+    </p>
     <%= render "admin/shared/field", name: "favicon_url", label: "Favicon URL", type: "url", value: form[:favicon_url], errors:,
                bare: true, placeholder: "Favicon URL (optional), https://…", hint: "Optional. An https:// URL." %>
     <%= render "admin/shared/field", name: "copyright_holder", label: "Copyright holder", value: form[:copyright_holder], errors:,

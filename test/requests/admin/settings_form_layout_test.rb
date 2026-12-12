@@ -44,6 +44,11 @@ class AdminSettingsFormLayoutTest < AdminRequestTest
     assert_equal %w[favicon_url copyright_holder license], row.css("[name]").map { _1["name"] }
   end
 
+  test "the two error page selects share one row" do
+    row = form.at_css(".settings-row:has([name=error_page_404])") or flunk "no row for the error pages"
+    assert_equal %w[error_page_404 error_page_500], row.css("[name]").map { _1["name"] }
+  end
+
   test "selects are bare, their options saying what they choose" do
     assert_bare "time_zone"
     assert_bare "error_page_404"

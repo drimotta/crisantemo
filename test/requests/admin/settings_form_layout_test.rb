@@ -39,6 +39,11 @@ class AdminSettingsFormLayoutTest < AdminRequestTest
     assert_bare "image_hosts", placeholder: "Allowed image hosts, one per line, e.g. img.example.com"
   end
 
+  test "the favicon, copyright holder and license share one row" do
+    row = form.at_css(".settings-row:has([name=favicon_url])") or flunk "no row for the favicon"
+    assert_equal %w[favicon_url copyright_holder license], row.css("[name]").map { _1["name"] }
+  end
+
   test "selects are bare, their options saying what they choose" do
     assert_bare "time_zone"
     assert_bare "error_page_404"
@@ -69,6 +74,9 @@ class AdminSettingsFormLayoutTest < AdminRequestTest
     assert_bare "code", placeholder: "Code, e.g. it or pt-br"
     assert_bare "name", placeholder: "Name in the language itself, e.g. Italiano"
     assert html.at_css("#field-code-hint.sr-only"), "the code hint stays for assistive tech"
+    row = html.at_css("form[action$='/languages/new'] .settings-row") or flunk "adding a language is one row"
+    assert row.at_css("[name=code]") && row.at_css("[name=name]") && row.at_css("button[type=submit]"),
+           "code, name and the button share the row"
   end
 
   test "link rows use bare fields, the type and position without visible captions" do

@@ -995,6 +995,11 @@
     min-width: 0;
   }
 
+  /* Selects in a row fill their share, like the text fields. */
+  .admin .settings-form .settings-row > .field > select.bare {
+    width: 100%;
+  }
+
   .admin .settings-form .settings-row > button {
     flex: none;
     margin-block-end: 0.5rem;

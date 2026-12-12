@@ -2,7 +2,7 @@
 <h1>Languages</h1>
 <%= render "admin/settings/subnav" %>
 
-<form method="post" action="<%= base %>" class="admin-form">
+<form method="post" action="<%= base %>" class="admin-form settings-form">
   <input type="hidden" name="_csrf" value="<%= csrf_token %>">
   <%= render "admin/shared/error_summary", errors: update_errors %>
   <p class="hint">The default language takes the URLs without a language suffix; new posts and pages start in
@@ -33,7 +33,7 @@
           <th scope="row">
             <%= render "admin/shared/drag_handle" %>
             <label class="sr-only" for="lang-<%= lang.code %>-name">Name of <%= saved_name %></label>
-            <input id="lang-<%= lang.code %>-name" class="language-name" type="text" name="languages[<%= lang.code %>][name]"
+            <input id="lang-<%= lang.code %>-name" class="language-name bare" type="text" name="languages[<%= lang.code %>][name]"
                    value="<%= lang.name %>" required maxlength="<%= Crisantemo::Content::LanguageEditor::MAX_NAME %>" autocomplete="off"
                    <% if name_error %>aria-invalid="true" aria-describedby="lang-<%= lang.code %>-name-error"<% end %>>
             <% if name_error %>
@@ -66,12 +66,16 @@
 </form>
 
 <h2>Add a language</h2>
-<form method="post" action="<%= base %>/new" class="admin-form" novalidate>
+<%# Bare fields like the site settings': the placeholder carries what the
+    visually hidden caption and hint say. %>
+<form method="post" action="<%= base %>/new" class="admin-form settings-form" novalidate>
   <input type="hidden" name="_csrf" value="<%= csrf_token %>">
   <%= render "admin/shared/error_summary", errors: %>
   <%= render "admin/shared/field", name: "code", label: "Code", value: new_language[:code], errors:, required: true,
+             bare: true, placeholder: "Code, e.g. it or pt-br", autocomplete: "off",
              hint: "Becomes the URL suffix, e.g. it or pt-br." %>
   <%= render "admin/shared/field", name: "name", label: "Name", value: new_language[:name], errors:, required: true,
+             bare: true, placeholder: "Name in the language itself, e.g. Italiano", autocomplete: "off",
              hint: "In the language itself, e.g. Italiano." %>
   <p><button type="submit">Add language</button></p>
 </form>

@@ -2,9 +2,10 @@
 
 require "test_helper"
 
-# The site settings form's look, in the post editor's design language
-# (post_form_layout_test.rb): borderless fields whose captions and hints
-# stay only for assistive tech, the placeholder naming each field.
+# The settings pages' look (site, languages, sidebar and footer links), in
+# the post editor's design language (post_form_layout_test.rb): borderless
+# fields in a .settings-form, whose captions and hints stay only for
+# assistive tech, the placeholder naming each field.
 class AdminSettingsFormLayoutTest < AdminRequestTest
   setup do
     create_language("pt-br", name: "Português", position: 1)
@@ -13,13 +14,17 @@ class AdminSettingsFormLayoutTest < AdminRequestTest
   end
 
   def form = html.at_css("main form.settings-form") || flunk("no settings form")
-  def field(name) = form.at_css("[name='#{name}']:not([type=hidden])") || flunk("no #{name} field")
+
+  # The named field, which must sit in a settings form (pages may have several).
+  def field(name)
+    html.at_css("main form.settings-form [name='#{name}']:not([type=hidden])") || flunk("no #{name} field in a settings form")
+  end
 
   # Asserts the field is bare (borderless), its label visually hidden, and,
   # when given, its placeholder.
   def assert_bare(name, placeholder: nil)
     assert_includes field(name)["class"].to_s.split, "bare", "#{name} is borderless"
-    label = form.at_css("label[for='#{field(name)["id"]}']") or flunk "#{name} needs a label"
+    label = html.at_css("label[for='#{field(name)["id"]}']") or flunk "#{name} needs a label"
     assert_includes label["class"].to_s.split, "sr-only", "#{name}'s caption is visually hidden"
     assert_equal placeholder, field(name)["placeholder"], "#{name}'s placeholder" if placeholder
   end
@@ -55,5 +60,29 @@ class AdminSettingsFormLayoutTest < AdminRequestTest
       assert_includes hint["class"].to_s.split, "sr-only", "#{hint["id"]} is visually hidden"
     end
     assert form.at_css("#field-image-hosts-hint"), "the image hosts hint is still there"
+  end
+
+  test "the languages list names are bare, and adding a language uses bare fields" do
+    admin_get "/admin/settings/languages"
+
+    assert_bare "languages[pt-br][name]"
+    assert_bare "code", placeholder: "Code, e.g. it or pt-br"
+    assert_bare "name", placeholder: "Name in the language itself, e.g. Italiano"
+    assert html.at_css("#field-code-hint.sr-only"), "the code hint stays for assistive tech"
+  end
+
+  test "link rows use bare fields, the type and position without visible captions" do
+    page_id = create_page(slug: "about", translations: {"en" => {title: "About"}})
+    Hanami.app["repos.link_repo"].replace(area: "footer", links: [{page_id:}])
+    admin_get "/admin/settings/links/footer"
+
+    [0, 1].each do |index| # a saved link, then a blank row for a new one
+      assert_bare "links[#{index}][kind]"
+      assert_bare "links[#{index}][page_id]"
+      assert_bare "links[#{index}][url]", placeholder: "URL, https://…"
+      assert_bare "links[#{index}][labels][en]", placeholder: "Label (English)"
+      assert_bare "links[#{index}][labels][pt-br]", placeholder: "Label (Português)"
+      assert_bare "links[#{index}][position]", placeholder: "Position"
+    end
   end
 end

@@ -31,7 +31,7 @@
   </p>
   <%# New links are not reordered by the script; without a position they go last. %>
   <%= render "admin/shared/position_field", id: "#{field_id}-position", name: "links[#{index}][position]",
-             value: saved ? number : "", label: "Position", reorder: saved, bare: true, placeholder: "Position" %>
+             value: saved ? number : "", label: "Position", reorder: saved, bare: true, placeholder: "Order" %>
 </div>
 <div class="link-row-target">
   <p class="field field-bare link-destination" data-kind-field="page">

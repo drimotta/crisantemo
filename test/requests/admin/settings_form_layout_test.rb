@@ -82,7 +82,7 @@ class AdminSettingsFormLayoutTest < AdminRequestTest
       assert_bare "links[#{index}][url]", placeholder: "URL, https://…"
       assert_bare "links[#{index}][labels][en]", placeholder: "Label (English)"
       assert_bare "links[#{index}][labels][pt-br]", placeholder: "Label (Português)"
-      assert_bare "links[#{index}][position]", placeholder: "Position"
+      assert_bare "links[#{index}][position]", placeholder: "Order"
     end
   end
 end

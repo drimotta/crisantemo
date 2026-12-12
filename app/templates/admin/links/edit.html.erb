@@ -1,7 +1,7 @@
 <h1><%= page_title %></h1>
 <%= render "admin/settings/subnav" %>
 
-<form method="post" action="<%= request.env["SCRIPT_NAME"] %>/admin/settings/links/<%= area %>" class="admin-form" novalidate>
+<form method="post" action="<%= request.env["SCRIPT_NAME"] %>/admin/settings/links/<%= area %>" class="admin-form settings-form" novalidate>
   <input type="hidden" name="_csrf" value="<%= csrf_token %>">
   <%= render "admin/shared/error_summary", errors: %>
   <p class="hint">Each link points to a static page, shown with its title, or to an external http(s) URL

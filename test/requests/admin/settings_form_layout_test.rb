@@ -33,7 +33,7 @@ class AdminSettingsFormLayoutTest < AdminRequestTest
     assert_bare "title[en]", placeholder: "Title (English)"
     assert_bare "title[pt-br]", placeholder: "Title (Português)"
     assert_bare "description[en]", placeholder: "Description (English)"
-    assert_bare "favicon_url", placeholder: "Favicon URL (optional), https://…"
+    assert_bare "favicon_url", placeholder: "Favicon URL (optional)"
     assert_bare "copyright_holder", placeholder: "Copyright holder"
     assert_bare "license", placeholder: "License, e.g. CC BY 4.0"
     assert_bare "image_hosts", placeholder: "Allowed image hosts, one per line, e.g. img.example.com"

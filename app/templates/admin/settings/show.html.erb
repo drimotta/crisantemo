@@ -41,7 +41,7 @@
       <% end %>
     </p>
     <%= render "admin/shared/field", name: "favicon_url", label: "Favicon URL", type: "url", value: form[:favicon_url], errors:,
-               bare: true, placeholder: "Favicon URL (optional), https://…", hint: "Optional. An https:// URL." %>
+               bare: true, placeholder: "Favicon URL (optional)", hint: "Optional. An https:// URL." %>
     <%= render "admin/shared/field", name: "copyright_holder", label: "Copyright holder", value: form[:copyright_holder], errors:,
                bare: true, placeholder: "Copyright holder" %>
     <%= render "admin/shared/field", name: "license", label: "License", value: form[:license], errors:,

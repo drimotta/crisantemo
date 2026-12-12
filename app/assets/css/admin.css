@@ -887,7 +887,7 @@
     margin-top: 1.5rem;
   }
 
-  .admin .post-editor .field-bare {
+  .admin :is(.post-editor, .settings-form) .field-bare {
     gap: 0.15rem;
     margin-block: 0 0.5rem;
   }
@@ -947,11 +947,11 @@
     cursor: pointer;
   }
 
-  .post-editor .field:has(> select.bare) {
+  :is(.post-editor, .settings-form) .field:has(> select.bare) {
     position: relative;
   }
 
-  .post-editor .field:has(> select.bare)::after {
+  :is(.post-editor, .settings-form) .field:has(> select.bare)::after {
     content: "";
     position: absolute;
     inset-inline-end: 0.8rem;
@@ -962,6 +962,21 @@
     border-bottom: 2px solid var(--a-muted);
     transform: rotate(45deg);
     pointer-events: none;
+  }
+
+  /* The site settings form (admin/settings/show) in the post editor's
+     look: bare fields (above), and groups set apart by space instead of a
+     border, their legends a quiet heading. */
+  .admin .settings-form fieldset {
+    border: 0;
+    padding: 0;
+    margin-block: 1.5rem;
+  }
+
+  .admin .settings-form legend {
+    padding: 0 0 0.35rem;
+    font-size: 0.85rem;
+    color: var(--a-muted);
   }
 
   .admin .bare.code {

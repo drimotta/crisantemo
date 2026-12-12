@@ -71,11 +71,14 @@
 <form method="post" action="<%= base %>/new" class="admin-form settings-form" novalidate>
   <input type="hidden" name="_csrf" value="<%= csrf_token %>">
   <%= render "admin/shared/error_summary", errors: %>
-  <%= render "admin/shared/field", name: "code", label: "Code", value: new_language[:code], errors:, required: true,
-             bare: true, placeholder: "Code, e.g. it or pt-br", autocomplete: "off",
-             hint: "Becomes the URL suffix, e.g. it or pt-br." %>
-  <%= render "admin/shared/field", name: "name", label: "Name", value: new_language[:name], errors:, required: true,
-             bare: true, placeholder: "Name in the language itself, e.g. Italiano", autocomplete: "off",
-             hint: "In the language itself, e.g. Italiano." %>
-  <p><button type="submit">Add language</button></p>
+  <%# Code, name and the button on one line (admin.css, .settings-row). %>
+  <div class="settings-row">
+    <%= render "admin/shared/field", name: "code", label: "Code", value: new_language[:code], errors:, required: true,
+               bare: true, placeholder: "Code, e.g. it or pt-br", autocomplete: "off",
+               hint: "Becomes the URL suffix, e.g. it or pt-br." %>
+    <%= render "admin/shared/field", name: "name", label: "Name", value: new_language[:name], errors:, required: true,
+               bare: true, placeholder: "Name in the language itself, e.g. Italiano", autocomplete: "off",
+               hint: "In the language itself, e.g. Italiano." %>
+    <button type="submit">Add language</button>
+  </div>
 </form>

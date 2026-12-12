@@ -54,6 +54,6 @@ class AdminSettingsFormLayoutTest < AdminRequestTest
     form.css(".field > .hint, .field > [id$='-hint']").each do |hint|
       assert_includes hint["class"].to_s.split, "sr-only", "#{hint["id"]} is visually hidden"
     end
-    assert form.at_css("#field-image_hosts-hint"), "the image hosts hint is still there"
+    assert form.at_css("#field-image-hosts-hint"), "the image hosts hint is still there"
   end
 end

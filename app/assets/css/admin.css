@@ -1005,6 +1005,24 @@
     margin-block-end: 0.5rem;
   }
 
+  /* Without borders, the settings forms' text fields take the dropdowns'
+     tint (and size), so each field still reads as one; hovering deepens
+     the tint, as there is no lighter state to rise from. */
+  .admin .settings-form :is(input, textarea).bare {
+    background: var(--a-hover);
+    padding: 0.5rem 0.6rem;
+    font-size: 0.92rem;
+  }
+
+  .admin .settings-form input.bare {
+    height: 2.25rem;
+    padding-block: 0;
+  }
+
+  .admin .settings-form .bare:is(:hover, :focus) {
+    background: color-mix(in srgb, var(--a-hover) 88%, var(--a-text));
+  }
+
   /* Link rows (admin/links/_row) in the settings look: no border, a little
      space between rows, and, with no captions above them, every control
      the selects' height, centred on one line. */

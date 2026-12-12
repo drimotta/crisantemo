@@ -58,17 +58,19 @@
     <legend>Error pages</legend>
     <%# The selects have no visible caption, so each option names its
         status: the closed select still says which error it is for. %>
-    <% [[404, "Not found (404)"], [500, "Server error (500)"]].each do |status, prefix| %>
-      <p class="field field-bare">
-        <label for="error-page-<%= status %>" class="sr-only"><%= status == 404 ? "Page for “not found” (404)" : "Page for server errors (500)" %></label>
-        <select id="error-page-<%= status %>" name="error_page_<%= status %>" class="bare">
-          <option value=""><%= prefix %>: default message</option>
-          <% pages.each do |item| %>
-            <option value="<%= item.id %>" <%= "selected" if form[:error_page_ids][status] == item.id %>><%= prefix %>: <%= item.title %></option>
-          <% end %>
-        </select>
-      </p>
-    <% end %>
+    <div class="settings-row">
+      <% [[404, "Not found (404)"], [500, "Server error (500)"]].each do |status, prefix| %>
+        <p class="field field-bare">
+          <label for="error-page-<%= status %>" class="sr-only"><%= status == 404 ? "Page for “not found” (404)" : "Page for server errors (500)" %></label>
+          <select id="error-page-<%= status %>" name="error_page_<%= status %>" class="bare">
+            <option value=""><%= prefix %>: default message</option>
+            <% pages.each do |item| %>
+              <option value="<%= item.id %>" <%= "selected" if form[:error_page_ids][status] == item.id %>><%= prefix %>: <%= item.title %></option>
+            <% end %>
+          </select>
+        </p>
+      <% end %>
+    </div>
     <% if errors && errors[:error_pages] %><p class="error">Error pages <%= errors[:error_pages].join(", ") %>.</p><% end %>
   </fieldset>
 

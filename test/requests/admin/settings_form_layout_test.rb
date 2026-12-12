@@ -39,9 +39,9 @@ class AdminSettingsFormLayoutTest < AdminRequestTest
     assert_bare "image_hosts", placeholder: "Allowed image hosts, one per line, e.g. img.example.com"
   end
 
-  test "the favicon, copyright holder and license share one row" do
+  test "the time zone, favicon, copyright holder and license share one row" do
     row = form.at_css(".settings-row:has([name=favicon_url])") or flunk "no row for the favicon"
-    assert_equal %w[favicon_url copyright_holder license], row.css("[name]").map { _1["name"] }
+    assert_equal %w[time_zone favicon_url copyright_holder license], row.css("[name]").map { _1["name"] }
   end
 
   test "the two error page selects share one row" do
